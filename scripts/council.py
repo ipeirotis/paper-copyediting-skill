@@ -253,7 +253,10 @@ def anonymize_plain(text):
     return text, ({"html comments": n} if n else {})
 
 
-_INPUT = re.compile(r"\\(input|include|import|subimport)(?![A-Za-z])\s*(?:\{([^{}]*)\})\s*(?:\{([^{}]*)\})?")
+# \input and \include take one brace group; \import and \subimport take exactly two. A
+# shared optional second group would swallow a following "{\bfseries ...}" and delete it.
+_INPUT = re.compile(r"\\(?:(input|include)(?![A-Za-z])\s*\{([^{}]*)\}"
+                    r"|(import|subimport)(?![A-Za-z])\s*\{([^{}]*)\}\s*\{([^{}]*)\})")
 
 
 def flatten_tex(path, depth=0, warnings=None, root=None):
@@ -269,13 +272,11 @@ def flatten_tex(path, depth=0, warnings=None, root=None):
         sys.exit(f"\\input nesting deeper than 20 levels at {path}")
 
     def resolve(m):
-        kind, a, b = m.group(1), m.group(2), m.group(3)
-        if kind in ("import", "subimport"):
-            if b is None:
-                return m.group(0)
+        if m.group(1):  # \input{a} or \include{a}
+            target = root / m.group(2)
+        else:  # \import{dir}{file} or \subimport{dir}{file}
+            kind, a, b = m.group(3), m.group(4), m.group(5)
             target = (path.parent if kind == "subimport" else root) / a / b
-        else:
-            target = root / a
         cands = [target] if target.suffix else [target.with_suffix(".tex"), target]
         for c in cands:
             if c.is_file():

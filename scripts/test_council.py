@@ -117,6 +117,21 @@ class TestLatex(unittest.TestCase):
             self.assertNotIn("OLD TEXT", flat)
             self.assertEqual(len(warnings), 1)
 
+    def test_input_takes_one_group_and_import_two(self):
+        with tempfile.TemporaryDirectory() as d:
+            d = Path(d)
+            (d / "parts").mkdir()
+            (d / "intro.tex").write_text("INTRO\n")
+            (d / "parts" / "body.tex").write_text("BODY\n")
+            (d / "main.tex").write_text(
+                "\\input{intro}\n{\\bfseries This result only holds for independent samples.}\n"
+                "\\import{parts/}{body}\n")
+            flat, warnings = council.flatten_tex(d / "main.tex")
+            self.assertIn("INTRO", flat)
+            self.assertIn("{\\bfseries This result only holds for independent samples.}", flat)
+            self.assertIn("BODY", flat)
+            self.assertEqual(warnings, [])
+
     def test_flags(self):
         labels = {h[0] for h in council.flag_lines(
             "Our previous work [3] showed it.\nSee https://github.com/someone/repo.\nmail me@x.org")}
