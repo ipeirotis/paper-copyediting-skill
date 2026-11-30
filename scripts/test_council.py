@@ -132,6 +132,27 @@ class TestLatex(unittest.TestCase):
             self.assertIn("BODY", flat)
             self.assertEqual(warnings, [])
 
+    def test_percent_inside_verb_is_not_a_comment(self):
+        line = ("We encode missing values as \\verb|%|. The bound holds only for independent samples. "
+                "% a real comment")
+        out, _ = council.strip_comments(line)
+        self.assertEqual(out, "We encode missing values as \\verb|%|. The bound holds only for "
+                              "independent samples. ")
+        out, _ = council.strip_comments("See \\verb|\\begin{comment}| here.\nSTILL LIVE")
+        self.assertIn("STILL LIVE", out)  # a \begin inside \verb opens nothing
+
+    def test_literal_markup_is_never_anonymized(self):
+        example = ("\\begin{verbatim}\n\\section{Acknowledgments}\n\\author{Ada}\n\\thanks{x}\n"
+                   "\\end{verbatim}")
+        src = (example + "\n\\begin{theorem}THEOREM TEXT\\end{theorem}\n"
+               "\\section*{Acknowledgments}\nThanks, Bob.\n\\end{document}")
+        out, removed = council.anonymize_tex(src)
+        self.assertIn(example, out)  # the listing is untouched
+        self.assertIn("THEOREM TEXT", out)
+        self.assertNotIn("Bob", out)  # the real acknowledgment still goes
+        self.assertEqual(removed["acknowledgment sections"], 1)
+        self.assertNotIn("author", removed)
+
     def test_ack_removal_stops_at_sibling_heading(self):
         src = ("\\subsection{Acknowledgments}\nThanks, Bob.\n"
                "\\subsection{Proof of the main theorem}\nPROOF TEXT\n"

@@ -100,14 +100,36 @@ def sha(data):
 # --------------------------------------------------------------------------
 # LaTeX flattening and anonymization
 
-_VERBATIM_ENVS = ("verbatim", "Verbatim", "lstlisting", "minted", "comment")
+# Literal text: verbatim-like environments and \verb spans print as written, so nothing
+# inside them is a comment, a heading, an \input, or an identity macro. Every step that
+# rewrites LaTeX masks them first and restores them unchanged afterwards.
+_VERB_INLINE = re.compile(r"\\verb\*?([^A-Za-z\s*])[^\n]*?\1")
+_LITERAL = re.compile(r"\\begin\{(verbatim\*?|Verbatim|lstlisting|minted)\}.*?\\end\{\1\}"
+                      r"|\\verb\*?([^A-Za-z\s*])[^\n]*?\2", re.S)
+_MASK = re.compile("\x00(\\d+)\x00")
+_ENV_OPEN = re.compile(r"\\begin\{(verbatim\*?|Verbatim|lstlisting|minted|comment)\}")
+
+
+def mask_literal(text, pattern=_LITERAL):
+    """Replace each literal region with a placeholder. Returns (masked text, regions)."""
+    regions = []
+
+    def keep(m):
+        regions.append(m.group(0))
+        return f"\x00{len(regions) - 1}\x00"
+
+    return pattern.sub(keep, text), regions
+
+
+def unmask_literal(text, regions):
+    return _MASK.sub(lambda m: regions[int(m.group(1))], text)
 
 
 def strip_comments(text):
     """Remove LaTeX comments, keep escaped \\%, and drop lines that were only a comment.
 
     Lines inside verbatim-like environments are kept as they are, except that a
-    comment environment is removed whole.
+    comment environment is removed whole. A % inside \\verb is literal, not a comment.
     """
     out, env, removed = [], None, 0
     for line in text.split("\n"):
@@ -119,10 +141,11 @@ def strip_comments(text):
             elif env != "comment":
                 out.append(line)
             continue
-        new = re.sub(r"(?<!\\)((?:\\\\)*)%.*$", r"\1", line)
+        masked, spans = mask_literal(line, _VERB_INLINE)
+        live = re.sub(r"(?<!\\)((?:\\\\)*)%.*$", r"\1", masked)
         # Look for an opener only in the live part of the line: "% \begin{comment}" is
         # itself a comment, and the text after it is still in the compiled paper.
-        m = re.search(r"\\begin\{(" + "|".join(_VERBATIM_ENVS) + r")\}", new)
+        m = _ENV_OPEN.search(live)
         if m:
             env = m.group(1)
             if env == "comment":
@@ -130,6 +153,7 @@ def strip_comments(text):
                 continue
             out.append(line)  # a verbatim opener line: % has no comment meaning after it
             continue
+        new = unmask_literal(live, spans)
         if new != line:
             removed += 1
             if not new.strip():
@@ -244,6 +268,7 @@ def anonymize_tex(text):
     """Remove comments, author identity, and acknowledgments. Returns (text, removed counts)."""
     counts = {}
     text, counts["comments"] = strip_comments(text)
+    text, literal = mask_literal(text)  # an example in a listing is not the paper's own markup
     text, counts["author"] = drop_macro(text, "author", 1, r"\author{Anonymous}")
     for name, nargs in _ID_MACROS.items():
         text, n = drop_macro(text, name, nargs)
@@ -257,7 +282,7 @@ def anonymize_tex(text):
     text, n = re.subn(r"pdfauthor\s*=\s*\{[^{}]*\}\s*,?", "", text)
     if n:
         counts["pdfauthor"] = n
-    return text, {k: v for k, v in counts.items() if v}
+    return unmask_literal(text, literal), {k: v for k, v in counts.items() if v}
 
 
 def anonymize_plain(text):
@@ -269,20 +294,6 @@ def anonymize_plain(text):
 # shared optional second group would swallow a following "{\bfseries ...}" and delete it.
 _INPUT = re.compile(r"\\(?:(input|include)(?![A-Za-z])\s*\{([^{}]*)\}"
                     r"|(import|subimport)(?![A-Za-z])\s*\{([^{}]*)\}\s*\{([^{}]*)\})")
-# Verbatim text prints literally: an \input inside it is an example, not an inclusion.
-_VERBATIM_REGION = re.compile(r"\\begin\{(verbatim\*?|Verbatim|lstlisting|minted)\}.*?\\end\{\1\}"
-                              r"|\\verb\*?([^A-Za-z\s*])[^\n]*?\2", re.S)
-
-
-def _outside_verbatim(text, fn):
-    """Apply fn to the parts of text outside verbatim environments and \\verb spans."""
-    parts, pos = [], 0
-    for m in _VERBATIM_REGION.finditer(text):
-        parts.append(fn(text[pos:m.start()]))
-        parts.append(m.group(0))
-        pos = m.end()
-    parts.append(fn(text[pos:]))
-    return "".join(parts)
 
 
 def flatten_tex(path, depth=0, warnings=None, root=None):
@@ -310,7 +321,9 @@ def flatten_tex(path, depth=0, warnings=None, root=None):
         warnings.append(f"not found, left as is: {m.group(0)}")
         return m.group(0)
 
-    return _outside_verbatim(text, lambda chunk: _INPUT.sub(resolve, chunk)), warnings
+    # An \input inside verbatim text is an example, not an inclusion.
+    masked, literal = mask_literal(text)
+    return unmask_literal(_INPUT.sub(resolve, masked), literal), warnings
 
 
 _FLAGS = [
