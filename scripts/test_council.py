@@ -132,6 +132,29 @@ class TestLatex(unittest.TestCase):
             self.assertIn("BODY", flat)
             self.assertEqual(warnings, [])
 
+    def test_ack_removal_stops_at_sibling_heading(self):
+        src = ("\\subsection{Acknowledgments}\nThanks, Bob.\n"
+               "\\subsection{Proof of the main theorem}\nPROOF TEXT\n"
+               "\\paragraph{Acknowledgements} Thanks, Carol.\n\\subsection{More}\nMORE TEXT\n\\end{document}")
+        out, removed = council.anonymize_tex(src)
+        self.assertNotIn("Bob", out)
+        self.assertNotIn("Carol", out)
+        self.assertIn("\\subsection{Proof of the main theorem}\nPROOF TEXT", out)
+        self.assertIn("\\subsection{More}\nMORE TEXT", out)
+        self.assertEqual(removed["acknowledgment sections"], 2)
+
+    def test_verbatim_input_is_not_expanded(self):
+        with tempfile.TemporaryDirectory() as d:
+            d = Path(d)
+            (d / "example.tex").write_text("EXAMPLE CONTENTS\n")
+            (d / "main.tex").write_text("\\begin{verbatim}\n\\input{example}\n\\end{verbatim}\n"
+                                        "Use \\verb|\\input{example}| to include it.\n\\input{example}\n")
+            flat, warnings = council.flatten_tex(d / "main.tex")
+            self.assertIn("\\begin{verbatim}\n\\input{example}\n\\end{verbatim}", flat)
+            self.assertIn("\\verb|\\input{example}|", flat)
+            self.assertEqual(flat.count("EXAMPLE CONTENTS"), 1)  # only the live \input
+            self.assertEqual(warnings, [])
+
     def test_flags(self):
         labels = {h[0] for h in council.flag_lines(
             "Our previous work [3] showed it.\nSee https://github.com/someone/repo.\nmail me@x.org")}

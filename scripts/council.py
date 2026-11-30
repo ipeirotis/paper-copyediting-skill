@@ -197,23 +197,35 @@ def drop_env(text, name):
     return pat.subn("", text)
 
 
+_LEVELS = {"part": 0, "chapter": 1, "section": 2, "subsection": 3, "subsubsection": 4,
+           "paragraph": 5, "subparagraph": 6}
 _ACK_HEAD = re.compile(
-    r"\\(?:(?:sub)*section|paragraph|chapter)\*?\s*\{\s*Acknowledge?ments?\s*\}"
-    r"|\\acknowledge?ments?(?![A-Za-z])", re.I)
-_ACK_END = re.compile(
-    r"\\(?:section|chapter|appendix|bibliography|bibliographystyle|printbibliography)(?![A-Za-z])"
-    r"|\\begin\{thebibliography\}|\\end\{document\}")
+    r"\\(part|chapter|section|subsection|subsubsection|paragraph|subparagraph)\*?\s*"
+    r"\{\s*Acknowledge?ments?\s*\}|\\acknowledge?ments?(?![A-Za-z])", re.I)
+_HEADING = re.compile(r"\\(part|chapter|section|subsection|subsubsection|paragraph|subparagraph)(?![A-Za-z])")
+_ACK_STOP = re.compile(r"\\(?:appendix|bibliography|bibliographystyle|printbibliography)(?![A-Za-z])"
+                       r"|\\begin\{thebibliography\}|\\end\{document\}")
 
 
 def drop_ack_sections(text):
-    count = 0
+    """Remove each acknowledgment heading and its body, up to the next heading of the same
+    or higher rank (a \\subsection acknowledgment stops at the next \\subsection), the
+    appendix, the bibliography, or the end of the document. The \\acknowledgments command
+    form counts as a section."""
+    count, pos = 0, 0
     while True:
-        m = _ACK_HEAD.search(text)
+        m = _ACK_HEAD.search(text, pos)
         if not m:
             return text, count
-        end = _ACK_END.search(text, m.end())
-        stop = end.start() if end else len(text)
+        level = _LEVELS[m.group(1).lower()] if m.group(1) else _LEVELS["section"]
+        stop_m = _ACK_STOP.search(text, m.end())
+        stop = stop_m.start() if stop_m else len(text)
+        for h in _HEADING.finditer(text, m.end(), stop):
+            if _LEVELS[h.group(1)] <= level:
+                stop = h.start()
+                break
         text = text[:m.start()] + text[stop:]
+        pos = m.start()
         count += 1
 
 
@@ -257,6 +269,20 @@ def anonymize_plain(text):
 # shared optional second group would swallow a following "{\bfseries ...}" and delete it.
 _INPUT = re.compile(r"\\(?:(input|include)(?![A-Za-z])\s*\{([^{}]*)\}"
                     r"|(import|subimport)(?![A-Za-z])\s*\{([^{}]*)\}\s*\{([^{}]*)\})")
+# Verbatim text prints literally: an \input inside it is an example, not an inclusion.
+_VERBATIM_REGION = re.compile(r"\\begin\{(verbatim\*?|Verbatim|lstlisting|minted)\}.*?\\end\{\1\}"
+                              r"|\\verb\*?([^A-Za-z\s*])[^\n]*?\2", re.S)
+
+
+def _outside_verbatim(text, fn):
+    """Apply fn to the parts of text outside verbatim environments and \\verb spans."""
+    parts, pos = [], 0
+    for m in _VERBATIM_REGION.finditer(text):
+        parts.append(fn(text[pos:m.start()]))
+        parts.append(m.group(0))
+        pos = m.end()
+    parts.append(fn(text[pos:]))
+    return "".join(parts)
 
 
 def flatten_tex(path, depth=0, warnings=None, root=None):
@@ -284,7 +310,7 @@ def flatten_tex(path, depth=0, warnings=None, root=None):
         warnings.append(f"not found, left as is: {m.group(0)}")
         return m.group(0)
 
-    return _INPUT.sub(lambda m: resolve(m), text), warnings
+    return _outside_verbatim(text, lambda chunk: _INPUT.sub(resolve, chunk)), warnings
 
 
 _FLAGS = [
