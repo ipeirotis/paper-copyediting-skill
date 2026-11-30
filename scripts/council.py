@@ -296,28 +296,34 @@ _INPUT = re.compile(r"\\(?:(input|include)(?![A-Za-z])\s*\{([^{}]*)\}"
                     r"|(import|subimport)(?![A-Za-z])\s*\{([^{}]*)\}\s*\{([^{}]*)\})")
 
 
-def flatten_tex(path, depth=0, warnings=None, root=None):
+def flatten_tex(path, depth=0, warnings=None, root=None, base=None):
     """Inline \\input, \\include, \\import, and \\subimport recursively, after stripping
-    comments, so a commented-out \\input is not followed. As in LaTeX, \\input and \\include
-    paths resolve from the root file's directory at any depth; \\subimport resolves from the
-    including file's directory."""
+    comments, so a commented-out \\input is not followed.
+
+    Paths follow LaTeX and the import package: \\input and \\include resolve from the
+    current import directory, which is the root file's directory until an \\import
+    changes it; \\import{dir}{file} sets it to dir under the root, and \\subimport{dir}{file}
+    to dir under the current import directory, for everything the imported file includes.
+    """
     warnings = [] if warnings is None else warnings
     path = Path(path)
     root = Path(root) if root else path.parent
+    base = Path(base) if base else root
     text, _ = strip_comments(path.read_text())
     if depth > 20:
         sys.exit(f"\\input nesting deeper than 20 levels at {path}")
 
     def resolve(m):
-        if m.group(1):  # \input{a} or \include{a}
-            target = root / m.group(2)
-        else:  # \import{dir}{file} or \subimport{dir}{file}
+        if m.group(1):  # \input{a} or \include{a}: the import directory stays as it is
+            target, new_base = base / m.group(2), base
+        else:  # \import{dir}{file} or \subimport{dir}{file}: the file's inclusions follow dir
             kind, a, b = m.group(3), m.group(4), m.group(5)
-            target = (path.parent if kind == "subimport" else root) / a / b
+            new_base = (base if kind == "subimport" else root) / a
+            target = new_base / b
         cands = [target] if target.suffix else [target.with_suffix(".tex"), target]
         for c in cands:
             if c.is_file():
-                return flatten_tex(c, depth + 1, warnings, root)[0]
+                return flatten_tex(c, depth + 1, warnings, root, new_base)[0]
         warnings.append(f"not found, left as is: {m.group(0)}")
         return m.group(0)
 
@@ -583,7 +589,11 @@ def validate(obj):
     if not isinstance(obj_, dict) or not all(isinstance(obj_.get(k), list) for k in ("A", "B")):
         return None, "objections must hold lists for A and B"
     out["objections"] = {k: [str(x) for x in obj_[k]] for k in ("A", "B")}
-    gaps = obj.get("rigor_gaps", [])
+    # The prompt asks for [] when the judge found no gaps; a missing field is an unanswered
+    # part of the comparison, not a clean result.
+    if "rigor_gaps" not in obj:
+        return None, "rigor_gaps missing"
+    gaps = obj["rigor_gaps"]
     if not isinstance(gaps, list):
         return None, "rigor_gaps is not a list"
     out["rigor_gaps"] = []

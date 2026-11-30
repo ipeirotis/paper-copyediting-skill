@@ -164,6 +164,20 @@ class TestLatex(unittest.TestCase):
         self.assertIn("\\subsection{More}\nMORE TEXT", out)
         self.assertEqual(removed["acknowledgment sections"], 2)
 
+    def test_imported_file_includes_from_its_import_directory(self):
+        with tempfile.TemporaryDirectory() as d:
+            d = Path(d)
+            (d / "sections" / "figs").mkdir(parents=True)
+            (d / "result.tex").write_text("STALE ROOT RESULT\n")
+            (d / "sections" / "result.tex").write_text("FRESH SECTION RESULT\n")
+            (d / "sections" / "figs" / "plot.tex").write_text("SECTION PLOT\n")
+            (d / "sections" / "intro.tex").write_text("\\input{result}\n\\subimport{figs/}{plot}\n")
+            (d / "main.tex").write_text("\\import{sections/}{intro.tex}\n\\input{result}\n")
+            flat, warnings = council.flatten_tex(d / "main.tex")
+            self.assertEqual(flat.split(), ["FRESH", "SECTION", "RESULT", "SECTION", "PLOT",
+                                            "STALE", "ROOT", "RESULT"])  # the root \input stays root-relative
+            self.assertEqual(warnings, [])
+
     def test_verbatim_input_is_not_expanded(self):
         with tempfile.TemporaryDirectory() as d:
             d = Path(d)
@@ -197,6 +211,11 @@ class TestReplies(unittest.TestCase):
         self.assertIsNone(council.validate(json.loads(reply("A", 101, 2)))[0])
         bad_gap = json.loads(reply("A", 1, 2, [{"item": "x", "weaker": "both"}]))
         self.assertIsNone(council.validate(bad_gap)[0])
+        # A missing rigor_gaps field is an unanswered question, not "no gaps found".
+        no_gaps_field = json.loads(reply("A", 1, 2))
+        del no_gaps_field["rigor_gaps"]
+        self.assertEqual(council.validate(no_gaps_field), (None, "rigor_gaps missing"))
+        self.assertIsNotNone(council.validate(json.loads(reply("A", 1, 2)))[0])  # [] is a valid answer
 
     def test_panel_rules(self):
         with self.assertRaises(SystemExit):
