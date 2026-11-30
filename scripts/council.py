@@ -119,13 +119,17 @@ def strip_comments(text):
             elif env != "comment":
                 out.append(line)
             continue
-        m = re.search(r"\\begin\{(" + "|".join(_VERBATIM_ENVS) + r")\}", line)
+        new = re.sub(r"(?<!\\)((?:\\\\)*)%.*$", r"\1", line)
+        # Look for an opener only in the live part of the line: "% \begin{comment}" is
+        # itself a comment, and the text after it is still in the compiled paper.
+        m = re.search(r"\\begin\{(" + "|".join(_VERBATIM_ENVS) + r")\}", new)
         if m:
             env = m.group(1)
             if env == "comment":
                 removed += 1
                 continue
-        new = re.sub(r"(?<!\\)((?:\\\\)*)%.*$", r"\1", line)
+            out.append(line)  # a verbatim opener line: % has no comment meaning after it
+            continue
         if new != line:
             removed += 1
             if not new.strip():
@@ -635,7 +639,8 @@ def _load_package(out):
     return out, manifest, prompt, kind, papers
 
 
-def _reusable(path, manifest):
+def _reusable(path, manifest, effort):
+    """A saved reply is reused only for the same prompt, papers, and requested effort."""
     if not path.is_file():
         return False
     try:
@@ -643,7 +648,8 @@ def _reusable(path, manifest):
     except ValueError:
         return False
     return (rec.get("valid") and rec.get("prompt_sha256") == manifest["prompt_sha256"]
-            and rec.get("papers_sha256") == {p: manifest["papers"][p]["sha256"] for p in ("paper-1", "paper-2")})
+            and rec.get("papers_sha256") == {p: manifest["papers"][p]["sha256"] for p in ("paper-1", "paper-2")}
+            and rec.get("effort") == effort)
 
 
 def parse_kv(items, what):
@@ -670,7 +676,7 @@ def cmd_run(args, caller=None):
     (out / "council-run.json").write_text(json.dumps(
         {"host": args.host, "judges": [f"{p}:{m}" for p, m in judges]}, indent=2) + "\n")
     jobs = [(p, m, o) for p, m in judges for o in ORDERS]
-    todo = [j for j in jobs if not _reusable(_reply_path(out, *j), manifest)]
+    todo = [j for j in jobs if not _reusable(_reply_path(out, *j), manifest, effort[j[0]])]
     if todo:
         providers = sorted({p for p, _, _ in todo})
         keys = {p: provider_key(p, key_over) for p in providers} if caller is None else {p: "" for p in providers}
@@ -779,9 +785,10 @@ def score(out, manifest, judges=None, host=None):
     manifest["host"] = host
     per = {}
     for p, m in judges:
+        mine = recs.get((p, m), {}).values()
         per[f"{p}:{m}"] = dict(judge_result(manifest, recs.get((p, m), {})), provider=p, model=m,
-                               model_reported=sorted({r.get("model_reported") for r in recs.get((p, m), {}).values()
-                                                      if r.get("model_reported")}))
+                               model_reported=sorted({r.get("model_reported") for r in mine if r.get("model_reported")}),
+                               effort=sorted({str(r.get("effort") or "default") for r in mine}))
     fams = {}
     for jid, r in per.items():
         fams.setdefault(r["provider"], []).append(r["readability"])
@@ -792,7 +799,13 @@ def score(out, manifest, judges=None, host=None):
     mean_delta = sum(d["delta"] for d in deltas) / len(deltas) if deltas else None
     mean_spread = sum(d["spread"] for d in deltas) / len(deltas) if deltas else None
     gaps = [dict(g, judge=jid) for jid, r in per.items() for g in r["rigor_gaps"]]
+    # The council counts only when every judge on the panel answered in both rounds:
+    # a failed judge silently removes the host-family comparison or a whole family.
+    incomplete = [jid for jid, r in per.items() if r["readability"] == "incomplete"]
     reasons = []
+    if incomplete:
+        reasons.append(f"{len(incomplete)} judge(s) lack a valid reply in both rounds ({', '.join(incomplete)}); "
+                       "rerun `council.py run` to retry them")
     if any(v == "original" for v in non_host.values()):
         reasons.append("a family outside the host prefers the original's readability")
     if non_host and not any(v == "rewrite" for v in non_host.values()):
@@ -814,7 +827,8 @@ def score(out, manifest, judges=None, host=None):
         "acceptance_delta_mean": mean_delta, "acceptance_spread_mean": mean_spread,
         "rigor_gaps_against_rewrite": against_rewrite,
         "rigor_gaps_against_original": sum(1 for g in gaps if g["weaker"] == "original"),
-        "signal": "OK" if not reasons else "CHECK", "reasons": reasons,
+        "incomplete_judges": incomplete,
+        "signal": "INCOMPLETE" if incomplete else "OK" if not reasons else "CHECK", "reasons": reasons,
     }
     report = {"package": str(out), "venue": manifest["venue"], "audience": manifest["audience"],
               "prepared": manifest["prepared"], "kind": manifest["kind"],
@@ -860,14 +874,15 @@ def render_markdown(rep):
     lines += ["", "A readability preference counts only if it survives the order swap; `position` means the "
               "same slot won both rounds, which the swap rule scores as a tie.", "",
               "## Judges", "",
-              "| Judge | Model reported | Readability | Order 1 (paper-1 as A) | Order 2 (paper-2 as A) "
+              "| Judge | Model reported | Effort | Readability | Order 1 (paper-1 as A) | Order 2 (paper-2 as A) "
               "| Acceptance original | Acceptance rewrite | Delta | Spread |",
-              "|---|---|---|---|---|---|---|---|---|"]
+              "|---|---|---|---|---|---|---|---|---|---|"]
     for jid, r in rep["judges"].items():
         a = r.get("acceptance_summary")
         tag = " (host)" if r["provider"] == host else ""
         lines.append("| " + " | ".join(_cell(x) for x in [
-            jid + tag, ", ".join(r["model_reported"]) or "n/a", r["readability"],
+            jid + tag, ", ".join(r["model_reported"]) or "n/a", ", ".join(r.get("effort", [])) or "n/a",
+            r["readability"],
             r["rounds"].get("12", "n/a"), r["rounds"].get("21", "n/a"),
             "n/a" if not a else f"{a['original']:.1f}", "n/a" if not a else f"{a['rewrite']:.1f}",
             "n/a" if not a else f"{a['delta']:+.1f}", "n/a" if not a else f"{a['spread']:.1f}"]) + " |")

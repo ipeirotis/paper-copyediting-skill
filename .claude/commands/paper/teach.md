@@ -95,7 +95,9 @@ once the author answers.
    If the script cannot run (no shell, no SDK, no keys), prepare the same
    package by hand as Step 6 describes and let the author send it. Feed every
    rigor gap the report quotes, once verified against the inventory, into
-   Step E, and treat a `CHECK` signal as a reason to look, not a verdict.
+   Step E. Treat a `CHECK` signal as a reason to look, not a verdict, and an
+   `INCOMPLETE` one as no council at all: rerun `run` to retry the judges that
+   failed.
 
 ## Step E: Repair and re-check
 

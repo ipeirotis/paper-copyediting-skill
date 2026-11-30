@@ -86,6 +86,11 @@ class TestLatex(unittest.TestCase):
         self.assertEqual(out, "a \n50\\% kept\n\\begin{verbatim}\n%x\n\\end{verbatim}\nend")
         self.assertGreater(n, 0)
 
+    def test_commented_out_comment_env_keeps_live_text(self):
+        # "% \begin{comment}" disables the environment, so the text is in the compiled paper.
+        out, _ = council.strip_comments("% \\begin{comment}\nLIVE TEXT\n% \\end{comment}\nend")
+        self.assertEqual(out, "LIVE TEXT\nend")
+
     def test_anonymize(self):
         src = (ORIGINAL + "\\newcommand{\\email}[1]{#1}\n\\icmlauthor{Ada}{eng}\n"
                "\\begin{ack}Thanks, Bob.\\end{ack}\n")
@@ -158,11 +163,11 @@ class TestRunAndScore(unittest.TestCase):
     def tearDown(self):
         self.tmp.cleanup()
 
-    def run_council(self, behaviour, host="anthropic", calls=None):
+    def run_council(self, behaviour, host="anthropic", calls=None, effort=None):
         calls = [] if calls is None else calls
         judges = [f"{p}:{m}" for p, m in (
             ("anthropic", "h1"), ("anthropic", "h2"), ("openai", "o1"), ("gemini", "g1"))]
-        args = argparse.Namespace(dir=str(self.pkg), judge=judges, host=host, effort=None, attempts=2,
+        args = argparse.Namespace(dir=str(self.pkg), judge=judges, host=host, effort=effort, attempts=2,
                                   workers=2, key_env=None, yes=True)
         with mock.patch("sys.stdout", new=io.StringIO()):
             return council.cmd_run(args, caller=fake_judges(behaviour, calls))
@@ -228,6 +233,23 @@ class TestRunAndScore(unittest.TestCase):
                                 "o1": prefers_clear(), "g1": prefers_clear()}, calls=calls)
         self.assertEqual(sum(1 for m, _ in calls if m == "h1"), 4)  # 2 attempts x 2 orders
         self.assertEqual(rep["judges"]["anthropic:h1"]["readability"], "incomplete")
+        self.assertEqual(rep["summary"]["signal"], "INCOMPLETE")
+
+    def test_failed_judges_never_score_ok(self):
+        # Three of four judges fail; one judge preferring the rewrite is not a council.
+        bad = lambda d: "not json"  # noqa: E731
+        rep = self.run_council({"h1": bad, "h2": bad, "g1": bad, "o1": prefers_clear()})
+        s = rep["summary"]
+        self.assertEqual(s["signal"], "INCOMPLETE")
+        self.assertEqual(sorted(s["incomplete_judges"]), ["anthropic:h1", "anthropic:h2", "gemini:g1"])
+
+    def test_effort_change_is_not_served_from_saved_replies(self):
+        behaviour = {m: prefers_clear() for m in ("h1", "h2", "o1", "g1")}
+        self.run_council(behaviour)
+        calls = []
+        rep = self.run_council(behaviour, calls=calls, effort=["openai=low"])
+        self.assertEqual(sorted(m for m, _ in calls), ["o1", "o1"])  # only the judge whose effort changed
+        self.assertEqual(rep["judges"]["openai:o1"]["effort"], ["low"])
 
     def test_refuses_without_consent(self):
         args = argparse.Namespace(dir=str(self.pkg), judge=["openai:o1"], host="none", effort=None,
