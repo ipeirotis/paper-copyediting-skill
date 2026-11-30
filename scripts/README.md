@@ -1,7 +1,7 @@
 # scripts/
 
-Maintenance helpers for the repository. End users never need these; they are
-for releasing and for CI. The user-facing installer is `install.sh` at the repo
+Maintenance helpers for the repository, for releasing and for CI, plus one
+author tool, `council.py` (see Author tools below). The user-facing installer is `install.sh` at the repo
 root, kept there so the documented `curl | bash` URL stays stable.
 
 | Script | Purpose | Run via |
@@ -16,6 +16,12 @@ root, kept there so the documented `curl | bash` URL stays stable.
 
 All of these are plain bash and depend only on `git`, `grep`, `awk`, and
 `sed`, so they run the same locally and in CI (`.github/workflows/ci.yml`).
+
+## Author tools
+
+| Script | Purpose | Run via |
+|--------|---------|---------|
+| `council.py` | The external council for a teaching rewrite (`references/teaching-rewrite.md`, Step 6). `prepare` flattens and anonymizes the original and the rewrite and writes a package with neutral labels (no network); `models` lists each provider's models so the latest can be picked at run time; `run` sends the package to Claude, ChatGPT, and Gemini judges, two rounds each with the order swapped, requires two judges from the host family, and scores the replies; `score` rescores offline. Needs `pip install anthropic openai google-genai` (only the SDKs of the providers used) and the provider keys in the environment. `test_council.py` tests it offline with a fake judge. | `python3 scripts/council.py --help`; tests: `make council-selftest` |
 
 ## Releasing
 

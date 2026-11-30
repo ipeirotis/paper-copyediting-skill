@@ -82,12 +82,20 @@ once the author answers.
    and the register scan.
 3. Offer the external council (Step 6 of `references/teaching-rewrite.md`).
    On a yes, and after the author confirms which providers may receive the
-   manuscript, write the anonymized Version A and Version B, the judge prompt
-   filled in with the venue and audience, and the round plan (each judge, both
-   orders) to a directory the author names, never into the original files.
-   Send nothing yourself unless the author tells you to run tooling they
-   name. When the replies come back, score them as Step 6 describes and feed
-   every verified rigor gap into Step E.
+   manuscript, use `scripts/council.py` from the skill directory:
+   - `council.py prepare --original <original files> --rewrite <new file>
+     --venue "<venue>" --out <directory the author names>`, then show the
+     author the anonymization report and have them review the two anonymized
+     files.
+   - `council.py models`, and ask the author to confirm the panel: the latest
+     flagship of each provider, plus a second model from the host family
+     (the family of the model that wrote the rewrite).
+   - `council.py run <directory> --host <family> --judge provider:model ...
+     --yes`, passing `--yes` only after the author has agreed to send.
+   If the script cannot run (no shell, no SDK, no keys), prepare the same
+   package by hand as Step 6 describes and let the author send it. Feed every
+   rigor gap the report quotes, once verified against the inventory, into
+   Step E, and treat a `CHECK` signal as a reason to look, not a verdict.
 
 ## Step E: Repair and re-check
 

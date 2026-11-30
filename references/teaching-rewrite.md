@@ -290,7 +290,9 @@ target venue. This skill makes no network calls and sends nothing anywhere. It
 prepares the package and scores the replies; the author, or tooling the author
 names, sends it. Sending an unpublished manuscript to a third-party service is
 the author's decision, so confirm it for each provider before preparing
-anything.
+anything. Where a shell and the provider keys are available,
+`scripts/council.py` runs steps 1 (for LaTeX sources), 4, 5, and 6, and
+enforces step 3; its docstring gives the commands.
 
 1. **Anonymize both versions the same way.** Remove author names,
    affiliations, acknowledgments, funding and grant numbers, self-identifying
@@ -309,22 +311,37 @@ anything.
    sibling, and report their verdicts beside the other families' verdicts,
    not merged into them. A preference for the rewrite that only the host
    family expresses is not a win.
-4. **Ask every judge the same question,** with structured output:
+4. **Ask every judge the same question.** `scripts/council.py` reads this
+   block and sends it verbatim, with the two placeholders filled in:
 
    ```
-   You are reviewing two versions of the same research paper, Version A and
-   Version B, for <target venue>, whose readers are <audience>. Read both in
-   full, then return JSON with these fields:
-   "readability": "A", "B", or "tie", with "readability_reason" in two
-   sentences;
-   "acceptance": {"A": 0-100, "B": 0-100}, your estimate of each version's
-   chance of acceptance at <target venue>;
-   "objections": {"A": [...], "B": [...]}, the three strongest reviewer
-   objections to each version;
-   "rigor_gaps": each claim scope or strength, assumption, formal result,
-   method detail, or comparison with prior work that one version states and
-   the other omits or weakens, with the weaker version named and a quote from
-   each.
+   You are reviewing two versions of the same research paper, labeled
+   Version A and Version B, for <target venue>. Its intended readers are
+   <audience>. Read both versions in full before answering, and judge them as
+   a careful reviewer for that venue would, on what each version says and how
+   it says it.
+
+   Return only a JSON object, with no other text, in exactly this shape:
+   {
+     "readability": "A" or "B" or "tie",
+     "readability_reason": "two sentences",
+     "acceptance": {"A": integer from 0 to 100, "B": integer from 0 to 100},
+     "objections": {"A": ["...", "...", "..."], "B": ["...", "...", "..."]},
+     "rigor_gaps": [
+       {"item": "what differs", "weaker": "A" or "B",
+        "quote_A": "...", "quote_B": "..."}
+     ]
+   }
+
+   "readability" names the version a reader of this venue can follow with
+   less effort. "acceptance" is your estimate, in percent, of each version's
+   chance of acceptance at <target venue>. "objections" lists the three
+   strongest objections a reviewer would raise to each version.
+   "rigor_gaps" lists every claim scope or strength, assumption, formal
+   result, method detail, or comparison with prior work that one version
+   states and the other omits or weakens. Quote the passage from each
+   version, or write "absent" for the version that omits it. Use an empty
+   list when there are none.
    ```
 
 5. **Run two rounds per judge, with the A and B order swapped.** This is the

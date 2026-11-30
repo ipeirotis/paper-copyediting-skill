@@ -26,6 +26,9 @@ jobs:
       - name: Evaluation code grader self-test (offline)
         run: python3 -m unittest evals/grader_tests/test_protected.py
 
+      - name: Council script self-test (offline)
+        run: python3 -m unittest scripts/test_council.py
+
       - name: Install shellcheck
         run: sudo apt-get update && sudo apt-get install -y shellcheck
 

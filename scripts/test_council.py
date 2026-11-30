@@ -1,0 +1,242 @@
+"""Offline tests for scripts/council.py: no network, no provider SDKs, no keys.
+
+Run: python3 -m unittest scripts/test_council.py
+"""
+import argparse
+import io
+import json
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+from unittest import mock
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import council  # noqa: E402
+
+ORIGINAL = r"""\documentclass{article}
+\title{A Paper}
+\author{Ada Lovelace\thanks{Analytical Engine Co. \texttt{ada@example.org}} \and Charles Babbage}
+\begin{document}
+\maketitle
+% TODO: cut this paragraph
+Original body. Our previous work [3] showed the same effect; 50\% of runs agree.
+\section*{Acknowledgments}
+We thank the Difference Engine Foundation (grant no. 42).
+\bibliography{refs}
+\end{document}
+"""
+
+REWRITE = ORIGINAL.replace("Original body.", "Clear body.").replace(
+    "% TODO: cut this paragraph", "% AUTHOR QUESTION Q1: keep the 50% figure?")
+
+
+def reply(readability, acc_a, acc_b, gaps=()):
+    return json.dumps({"readability": readability, "readability_reason": "r",
+                       "acceptance": {"A": acc_a, "B": acc_b},
+                       "objections": {"A": ["obj A"], "B": ["obj B"]},
+                       "rigor_gaps": list(gaps)})
+
+
+def fake_judges(behaviour, calls):
+    """A caller whose verdict per model is given by behaviour[model](docs) -> JSON text."""
+    def caller(model, key, kind, docs, prompt, effort):
+        calls.append((model, docs[0][1][:0]))
+        return {"text": behaviour[model](dict(docs)), "model_reported": model + "-served", "stop_reason": "end_turn"}
+    return caller
+
+
+def prefers_clear(acc_clear=60, acc_other=50, gap=False):
+    def judge(docs):
+        clear = "A" if "Clear body." in docs["A"] else "B"
+        other = "B" if clear == "A" else "A"
+        gaps = [{"item": "dropped scope", "weaker": clear, "quote_" + clear: "absent",
+                 "quote_" + other: "on the held-out set"}] if gap else []
+        acc = {clear: acc_clear, other: acc_other}
+        return reply(clear, acc["A"], acc["B"], gaps)
+    return judge
+
+
+def prefers_other(docs):
+    other = "B" if "Clear body." in docs["A"] else "A"
+    return reply(other, 55, 55)
+
+
+def always_a(docs):
+    return reply("A", 50, 50)
+
+
+class TestPrompt(unittest.TestCase):
+    def test_prompt_comes_from_reference(self):
+        t = council.load_prompt_template()
+        self.assertTrue(t.startswith("You are reviewing two versions"))
+        self.assertIn('"rigor_gaps"', t)
+        filled = council.fill_prompt(t, "VENUE-X", "AUDIENCE-Y")
+        self.assertIn("VENUE-X", filled)
+        self.assertIn("AUDIENCE-Y", filled)
+        self.assertNotIn("<target venue>", filled)
+        self.assertNotIn("<audience>", filled)
+
+
+class TestLatex(unittest.TestCase):
+    def test_strip_comments(self):
+        src = ("a % c\n% full line\n50\\% kept\n\\begin{verbatim}\n%x\n\\end{verbatim}\n"
+               "\\begin{comment}\nsecret\n\\end{comment}\nend")
+        out, n = council.strip_comments(src)
+        self.assertEqual(out, "a \n50\\% kept\n\\begin{verbatim}\n%x\n\\end{verbatim}\nend")
+        self.assertGreater(n, 0)
+
+    def test_anonymize(self):
+        src = (ORIGINAL + "\\newcommand{\\email}[1]{#1}\n\\icmlauthor{Ada}{eng}\n"
+               "\\begin{ack}Thanks, Bob.\\end{ack}\n")
+        out, removed = council.anonymize_tex(src)
+        for gone in ("Lovelace", "Babbage", "ada@example.org", "Foundation", "Thanks, Bob", "TODO", "\\icmlauthor"):
+            self.assertNotIn(gone, out)
+        self.assertIn("\\author{Anonymous}", out)
+        self.assertIn("\\newcommand{\\email}[1]{#1}", out)  # a definition, not a use
+        self.assertIn("\\bibliography{refs}", out)  # acknowledgments end at the bibliography
+        self.assertIn("50\\% of runs", out)
+        self.assertEqual(removed["author"], 1)
+
+    def test_flatten_follows_live_inputs_only(self):
+        with tempfile.TemporaryDirectory() as d:
+            d = Path(d)
+            (d / "sec").mkdir()
+            (d / "sec" / "intro.tex").write_text("INTRO TEXT\n\\input{sec/fig}\n")
+            (d / "sec" / "fig.tex").write_text("NESTED FIG\n")
+            (d / "old.tex").write_text("OLD TEXT\n")
+            (d / "main.tex").write_text("\\input{sec/intro}\n% \\input{old}\n\\input{missing}\n")
+            flat, warnings = council.flatten_tex(d / "main.tex")
+            self.assertIn("INTRO TEXT", flat)
+            self.assertIn("NESTED FIG", flat)  # root-relative, as LaTeX resolves it
+            self.assertNotIn("OLD TEXT", flat)
+            self.assertEqual(len(warnings), 1)
+
+    def test_flags(self):
+        labels = {h[0] for h in council.flag_lines(
+            "Our previous work [3] showed it.\nSee https://github.com/someone/repo.\nmail me@x.org")}
+        self.assertEqual(labels, {"self-reference", "url", "email"})
+
+
+class TestReplies(unittest.TestCase):
+    def test_extract_json(self):
+        self.assertEqual(council.extract_json('```json\n{"a": 1}\n```'), {"a": 1})
+        self.assertEqual(council.extract_json('Here: {"a": {"b": 2}} done'), {"a": {"b": 2}})
+        self.assertIsNone(council.extract_json("no json"))
+
+    def test_validate(self):
+        ok, why = council.validate(json.loads(reply("b", "70", 40)))
+        self.assertIsNone(why)
+        self.assertEqual(ok["readability"], "B")
+        self.assertEqual(ok["acceptance"], {"A": 70.0, "B": 40.0})
+        self.assertIsNone(council.validate(json.loads(reply("C", 1, 2)))[0])
+        self.assertIsNone(council.validate(json.loads(reply("A", 101, 2)))[0])
+        bad_gap = json.loads(reply("A", 1, 2, [{"item": "x", "weaker": "both"}]))
+        self.assertIsNone(council.validate(bad_gap)[0])
+
+    def test_panel_rules(self):
+        with self.assertRaises(SystemExit):
+            council.check_panel([("anthropic", "m1"), ("openai", "o")], "anthropic")
+        with self.assertRaises(SystemExit):
+            council.check_panel([("anthropic", "m1"), ("anthropic", "m2")], "anthropic")
+        council.check_panel([("anthropic", "m1"), ("anthropic", "m2"), ("openai", "o")], "anthropic")
+        council.check_panel([("openai", "o")], "none")
+
+
+class TestRunAndScore(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        d = Path(self.tmp.name)
+        (d / "paper.tex").write_text(ORIGINAL)
+        (d / "paper-rewrite.tex").write_text(REWRITE)
+        self.pkg = d / "council"
+        with mock.patch("sys.stdout", new=io.StringIO()):
+            council.cmd_prepare(argparse.Namespace(
+                original=[str(d / "paper.tex")], rewrite=[str(d / "paper-rewrite.tex")], venue="VENUE",
+                audience="AUD", out=str(self.pkg), seed=7, force=False))
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def run_council(self, behaviour, host="anthropic", calls=None):
+        calls = [] if calls is None else calls
+        judges = [f"{p}:{m}" for p, m in (
+            ("anthropic", "h1"), ("anthropic", "h2"), ("openai", "o1"), ("gemini", "g1"))]
+        args = argparse.Namespace(dir=str(self.pkg), judge=judges, host=host, effort=None, attempts=2,
+                                  workers=2, key_env=None, yes=True)
+        with mock.patch("sys.stdout", new=io.StringIO()):
+            return council.cmd_run(args, caller=fake_judges(behaviour, calls))
+
+    def test_package(self):
+        manifest = json.loads((self.pkg / "manifest.json").read_text())
+        roles = sorted(p["role"] for p in manifest["papers"].values())
+        self.assertEqual(roles, ["original", "rewrite"])
+        text = (self.pkg / "paper-1.tex").read_text() + (self.pkg / "paper-2.tex").read_text()
+        self.assertNotIn("Lovelace", text)
+        self.assertNotIn("AUTHOR QUESTION", text)
+        self.assertIn("VENUE", (self.pkg / "prompt.txt").read_text())
+        self.assertIn("self-reference", (self.pkg / "anonymization-report.txt").read_text())
+
+    def test_swap_rule_host_split_and_resume(self):
+        behaviour = {"h1": prefers_clear(), "h2": prefers_clear(),
+                     "o1": prefers_clear(gap=True), "g1": always_a}
+        calls = []
+        rep = self.run_council(behaviour, calls=calls)
+        self.assertEqual(len(calls), 8)
+        j = rep["judges"]
+        self.assertEqual(j["openai:o1"]["readability"], "rewrite")
+        self.assertEqual(j["gemini:g1"]["readability"], "position")
+        self.assertEqual(j["openai:o1"]["acceptance_summary"]["delta"], 10)
+        s = rep["summary"]
+        self.assertEqual(s["non_host_readability"], {"openai": "rewrite", "gemini": "tie"})
+        self.assertEqual(s["families"]["anthropic"], "rewrite")
+        self.assertEqual(s["rigor_gaps_against_rewrite"], 2)  # one per round
+        gap = rep["rigor_gaps"][0]
+        self.assertEqual(gap["quote_original"], "on the held-out set")
+        self.assertEqual(gap["quote_rewrite"], "absent")
+        self.assertEqual(s["signal"], "CHECK")
+        self.assertTrue((self.pkg / "council-report.md").is_file())
+        # A rerun reuses every valid reply and sends nothing.
+        again = []
+        self.run_council(behaviour, calls=again)
+        self.assertEqual(again, [])
+        # score alone recovers the panel and host from the saved run.
+        with mock.patch("sys.stdout", new=io.StringIO()) as out:
+            council.cmd_score(argparse.Namespace(dir=str(self.pkg), judge=None, host=None))
+        self.assertIn("Council signal", out.getvalue())
+
+    def test_clean_pass(self):
+        rep = self.run_council({m: prefers_clear() for m in ("h1", "h2", "o1", "g1")})
+        self.assertEqual(rep["summary"]["signal"], "OK")
+
+    def test_acceptance_drop(self):
+        rep = self.run_council({"h1": prefers_clear(), "h2": prefers_clear(),
+                                "o1": prefers_clear(40, 60), "g1": prefers_clear(40, 60)})
+        self.assertEqual(rep["summary"]["signal"], "CHECK")
+        self.assertTrue(any("acceptance falls" in r for r in rep["summary"]["reasons"]))
+
+    def test_self_preference(self):
+        rep = self.run_council({"h1": prefers_clear(), "h2": prefers_clear(),
+                                "o1": prefers_other, "g1": prefers_other})
+        reasons = " ".join(rep["summary"]["reasons"])
+        self.assertIn("self-model bias", reasons)
+        self.assertIn("prefers the original", reasons)
+
+    def test_invalid_reply_is_retried_then_recorded(self):
+        calls = []
+        rep = self.run_council({"h1": lambda d: "not json", "h2": prefers_clear(),
+                                "o1": prefers_clear(), "g1": prefers_clear()}, calls=calls)
+        self.assertEqual(sum(1 for m, _ in calls if m == "h1"), 4)  # 2 attempts x 2 orders
+        self.assertEqual(rep["judges"]["anthropic:h1"]["readability"], "incomplete")
+
+    def test_refuses_without_consent(self):
+        args = argparse.Namespace(dir=str(self.pkg), judge=["openai:o1"], host="none", effort=None,
+                                  attempts=1, workers=1, key_env=None, yes=False)
+        with mock.patch("sys.stdin", new=io.StringIO("")), mock.patch("sys.stdout", new=io.StringIO()):
+            with self.assertRaises(SystemExit):
+                council.cmd_run(args, caller=fake_judges({"o1": always_a}, []))
+        self.assertFalse((self.pkg / "replies").exists())
+
+
+if __name__ == "__main__":
+    unittest.main()

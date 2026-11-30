@@ -123,9 +123,17 @@ every claim, assumption, formal result, method detail, comparison with prior
 work, and limitation is accounted for, nothing is weakened, overstated, or
 new, and a reviewer-risk comparison asks what a skeptical reviewer at your
 venue would object to in the new version that they would not have in the old
-one. Optionally, it prepares an anonymized A/B package for a council of other
-models (two rounds with the order swapped, and a second model from the
-rewriting model's own family), which you send with your own tools.
+one.
+
+Optionally, `scripts/council.py` puts both versions in front of a council of
+models from several providers (Claude, ChatGPT, Gemini), anonymized and
+labeled at random, and asks each for readability and acceptance chances at
+your venue. Every judge reads the pair twice with the order swapped, the
+family of the model that wrote the rewrite gets a second judge and is
+reported separately, and any rigor gap a judge quotes comes back for you to
+verify. It needs the provider SDKs (`pip install anthropic openai
+google-genai`) and your API keys in the environment, and it asks before
+sending your paper anywhere.
 
 ## Managing the install
 
