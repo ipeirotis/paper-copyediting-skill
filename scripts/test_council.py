@@ -202,6 +202,25 @@ class TestLatex(unittest.TestCase):
                                             "STALE", "ROOT", "RESULT"])  # the root \input stays root-relative
             self.assertEqual(warnings, [])
 
+    def test_unbraced_input_is_expanded(self):
+        with tempfile.TemporaryDirectory() as d:
+            d = Path(d)
+            (d / "results.tex").write_text("RESULTS SECTION\n")
+            (d / "method.tex").write_text("METHOD SECTION\n")
+            (d / "main.tex").write_text("\\input results\nAFTER\n\\input method.tex\n")
+            flat, warnings = council.flatten_tex(d / "main.tex")
+            self.assertEqual(flat.split(), ["RESULTS", "SECTION", "AFTER", "METHOD", "SECTION"])
+            self.assertEqual(warnings, [])
+
+    def test_unrecognized_inclusion_is_reported(self):
+        with tempfile.TemporaryDirectory() as d:
+            d = Path(d)
+            (d / "main.tex").write_text("\\import{parts/}\nTEXT\n")  # \import needs two groups
+            flat, warnings = council.flatten_tex(d / "main.tex")
+            self.assertEqual(len(warnings), 1)
+            self.assertIn("unrecognized inclusion", warnings[0])
+            self.assertIn("\\import{parts/}", warnings[0])
+
     def test_includeonly_leaves_out_excluded_includes(self):
         with tempfile.TemporaryDirectory() as d:
             d = Path(d)

@@ -360,8 +360,11 @@ def anonymize_plain(text):
 
 # \input and \include take one brace group; \import and \subimport take exactly two. A
 # shared optional second group would swallow a following "{\bfseries ...}" and delete it.
+# The plain TeX form "\input results" takes a file name ended by a space or line end.
 _INPUT = re.compile(r"\\(?:(input|include)(?![A-Za-z])\s*\{([^{}]*)\}"
-                    r"|(import|subimport)(?![A-Za-z])\s*\{([^{}]*)\}\s*\{([^{}]*)\})")
+                    r"|(import|subimport)(?![A-Za-z])\s*\{([^{}]*)\}\s*\{([^{}]*)\}"
+                    r"|(input)(?![A-Za-z])[ \t]+([^\s{}\\%\x00]+))")
+_ANY_INCLUSION = re.compile(r"\\(?:input|include|import|subimport)(?![A-Za-z])")
 
 
 def flatten_tex(path, depth=0, warnings=None, root=None, base=None, only=None):
@@ -387,11 +390,22 @@ def flatten_tex(path, depth=0, warnings=None, root=None, base=None, only=None):
         io = re.search(r"\\includeonly\s*\{([^{}]*)\}", masked)
         only = {s.strip() for s in io.group(1).split(",") if s.strip()} if io else None
 
+    # Any inclusion command in a form the patterns do not know would silently leave its
+    # file out of the package: say so in the report rather than send an incomplete paper.
+    known = {m.start() for m in _INPUT.finditer(masked)}
+    for c in _ANY_INCLUSION.finditer(masked):
+        if c.start() not in known:
+            snippet = masked[c.start():c.start() + 80].split("\n")[0]
+            warnings.append(f"unrecognized inclusion, left as is, so its content is missing "
+                            f"from the package: {unmask_literal(snippet, literal)}")
+
     def resolve(m):
         if m.group(1) == "include" and only is not None and m.group(2).strip() not in only:
             warnings.append(f"excluded by \\includeonly, left out: {m.group(0)}")
             return ""
-        if m.group(1):  # \input{a} or \include{a}: the import directory stays as it is
+        if m.group(6):  # \input results: the plain TeX form
+            target, new_base = base / m.group(7), base
+        elif m.group(1):  # \input{a} or \include{a}: the import directory stays as it is
             target, new_base = base / m.group(2), base
         else:  # \import{dir}{file} or \subimport{dir}{file}: the file's inclusions follow dir
             kind, a, b = m.group(3), m.group(4), m.group(5)
