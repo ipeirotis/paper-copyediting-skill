@@ -89,7 +89,7 @@ public repository.
 
 ## Notes for the faculty side (not part of the posting)
 
-The task-level backlog with acceptance criteria is in `TASKS.md` at the repo
+The task-level backlog with acceptance criteria is in `BACKLOG.md` at the repo
 root. Suggested 10 week arc, one row per meeting:
 
 | Week | Milestone |
