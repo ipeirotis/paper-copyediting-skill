@@ -1,6 +1,6 @@
 ---
 name: blue-pencil
-description: Revise, copy-edit, line-edit, polish, tighten, or give editorial feedback on existing academic prose; make a paper clearer to non-specialists, less AI-sounding, and more human to read; read a whole paper cold; check cross-section consistency; cut toward a length limit; respond to reviewer comments; or draft and improve a response-to-reviewers letter. Diagnoses logical flow, argumentation, exposition, narrative spine, copyediting, and reader experience while preserving the author's voice, citations, technical meaning, and numerical claims. Not for drafting new sections from notes, checking data or analyses, verifying citations or novelty, citation formatting or BibTeX, LaTeX compilation, pure typo lists, or non-academic prose.
+description: Revise, copy-edit, line-edit, polish, tighten, or give editorial feedback on existing academic prose; make a paper clearer to non-specialists, less AI-sounding, and more human to read; read a whole paper cold; on explicit request, rewrite a whole paper from scratch into a new file and rigor-check it against the original; check cross-section consistency; cut toward a length limit; respond to reviewer comments; or draft and improve a response-to-reviewers letter. Diagnoses logical flow, argumentation, exposition, narrative spine, copyediting, and reader experience while preserving the author's voice, citations, technical meaning, and numerical claims. Not for drafting new sections from notes, checking data or analyses, verifying citations or novelty, citation formatting or BibTeX, LaTeX compilation, pure typo lists, or non-academic prose.
 license: MIT
 allowed-tools: Read Edit Grep Glob
 metadata:
@@ -24,6 +24,7 @@ Trigger when the user:
 - Asks you to read the whole paper the way its intended reader (or a reviewer) would, or whether the paper works end to end (the whole-paper cold read).
 - Asks to make a paper read like a human wrote it, sound less AI-generated or less LLM-like, or tell a story.
 - Asks to make a section clearer to non-specialists, more educational, more readable, or easier to understand.
+- Explicitly asks to rewrite the whole paper from scratch, into a new file, so it teaches or reads like a well-planned lecture (the teaching rewrite).
 - Asks for editorial or structural feedback, or whether a section "flows".
 - Asks for help responding to reviewer comments on a paper.
 - Asks to draft, improve, tighten, or tone-check a response-to-reviewers letter (see the letter license in the Reviewer-response workflow).
@@ -128,7 +129,9 @@ list with the author in the triage message, and process one section at a time.
 Arriving as one file never licenses a whole-paper one-shot rewrite. This rule
 binds even when a command preset names the supplied text as "the section": a
 supplied unit that turns out to be a whole manuscript (multiple top-level
-sections) is split and confirmed, never edited as one section.
+sections) is split and confirmed, never edited as one section. The one
+exception is the teaching rewrite, which rewrites a whole paper into a new file
+only on the author's explicit opt-in (see Teaching rewrite).
 
 ## Revision stage controls aggressiveness
 
@@ -319,10 +322,11 @@ not run; decline it and route the author to `/paper:rebut`, whose output
 carries the mapping. The kept set is recorded on the `References loaded:` line
 under `Top changes`.
 
-Two references sit outside this per-section sweep and drive their own
-whole-paper passes: `cold-read.md` (the `/paper:read` whole-paper cold read) and
-`consistency-checks.md` (the `/paper:consistency` cross-section check). Do not
-load these two here.
+Three references sit outside this per-section sweep and drive their own
+whole-paper passes: `cold-read.md` (the `/paper:read` whole-paper cold read),
+`consistency-checks.md` (the `/paper:consistency` cross-section check), and
+`teaching-rewrite.md` (the `/paper:teach` whole-paper rewrite, which runs this
+sweep on every section it writes). Do not load these three here.
 
 ## Editing principles
 
@@ -464,6 +468,18 @@ decides whether the loop dispatches another editing pass, while the editor's
 own stop rule (better, not merely different) still governs every dispatched
 pass, so a cold read chasing delight never justifies churn edits.
 
+## Teaching rewrite
+
+When the author explicitly asks for the whole paper to be rewritten from
+scratch into a new file so that it teaches, or a `/paper:teach` dispatch names
+it, load `references/teaching-rewrite.md`. That file owns the protocol: the
+opt-in gate, the interview, the inventory of the original, the lecture-shaped
+plan, the register rule that keeps lecture vocabulary out of the paper, the
+rigor check against the original, the optional external council, and the
+output conventions. It is the only pass that rewrites a whole paper; a general
+request for a clearer paper routes to `/paper:clarify` or `/paper:loop`. Every
+hard constraint holds, and the result is a draft until the rigor check passes.
+
 ## Style rules
 
 The canonical banned-word, banned-phrase, em-dash, and storytelling-tell list lives in `references/ai-tells-to-avoid.md`. Load it before producing the revised text and the change rationale, and run its storytelling-tell checklist on any narrative pass so added story does not become decoration. Two governing principles:
@@ -543,7 +559,10 @@ manuscript file, even when you have file-editing tools. Write to a file only whe
 user, or the command driving you, explicitly asks you to apply the revision. When
 applying: write exactly the text shown in `Revised text`, touch only the requested
 section, and state in `Change rationale` that the file was updated. Never apply a
-revision that has unresolved `Author questions` touching its content.
+revision that has unresolved `Author questions` touching its content. The
+teaching rewrite is the one exception: it writes a new file beside the
+untouched original, never the original itself, and marks each open `Author
+question` in place in that draft (see `references/teaching-rewrite.md`).
 
 ## Output format (strict)
 
@@ -609,6 +628,7 @@ Bulleted list. Each item is one unverifiable claim, missing evidence, numerical-
 - "Can you take a look at the introduction and see if it flows?" -> trigger; load paper context, apply the full diagnostic lens, return the four-section output.
 - "Can you make this section a pleasure to read?" -> trigger; run the reader-experience pass after the logic checks, then revise without decorative flourish.
 - "Make my introduction clearer for a non-specialist; it assumes too much." -> trigger; load `references/exposition.md`, run the exposition pass after argumentation, repair missing definitions and inferential bridges from material already present, and flag the rest in Author questions.
+- "Rewrite the whole paper from scratch so it reads like a well-planned lecture; put it in a new file." -> trigger; load `references/teaching-rewrite.md`, confirm the opt-in with the interview, then inventory, plan, write the new file section by section, and rigor-check it against the original before calling it done.
 - "Just fix the typos in section 3." -> do not trigger; this is mechanical proofreading, not a research-paper copyedit.
 - "Reviewer 2 says my methodology is unclear." -> trigger; load `revision_stage: response to reviewers`, apply the methodology lens, preserve analytical decisions.
 - "Write me a discussion section based on these results." -> do not trigger; a drafted section asserts substance the skill cannot verify, which the master rule in Constraints forbids.

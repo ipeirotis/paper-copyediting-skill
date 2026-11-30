@@ -68,6 +68,7 @@ Code, `--init` also registers these:
 | Get advice without a rewrite | `/paper:feedback` |
 | Fix sentence-level issues after the argument is stable | `/paper:polish` |
 | Revise an entire paper in controlled stages | `/paper:loop` |
+| Rewrite a convoluted paper from scratch into a new file | `/paper:teach` |
 
 The complete command list is:
 
@@ -85,6 +86,7 @@ The complete command list is:
 | `/paper:read <paper>` | Whole-paper cold read: where a reader stops following, plus a dispatch list. |
 | `/paper:consistency <paper>` | Cross-section drift and stale-summary check. |
 | `/paper:loop <paper>` | Plan and drive a whole-paper edit, section by section, pausing at each author checkpoint. |
+| `/paper:teach <paper>` | Rewrite the whole paper from scratch into a new file, planned like a well-planned lecture, then rigor-check it against the original. Runs only on explicit opt-in. |
 
 To register the commands in every project instead of one repo, run `install.sh --commands`.
 
@@ -105,6 +107,25 @@ either companion.
 ## Editing a whole paper
 
 Run `/paper:loop`. It plans the full loop (whole-paper cold read, section-by-section rewrite, consistency check, front-matter refresh, final polish) and drives it with you, one section at a time. The governing principle: diagnose globally, edit locally, validate globally, polish conservatively. Stop when the remaining edits would be merely different rather than better; unchanged prose is a valid result.
+
+## Rewriting a whole paper from scratch
+
+Some papers have the right content in an order that only the authors can
+follow. `/paper:teach` rewrites the whole paper into a new file, planned the
+way a well-planned lecture is (each part motivates a question, defines what the
+reader needs, explains it, and hands off to the next part), while the text
+stays a research paper for your venue: no "lecture", "student", or "let's".
+It asks a few questions first, shows you an inventory of the original and a
+section plan for approval, and never touches the original files.
+
+The new version is a draft until a rigor check against the original passes:
+every claim, assumption, formal result, method detail, comparison with prior
+work, and limitation is accounted for, nothing is weakened, overstated, or
+new, and a reviewer-risk comparison asks what a skeptical reviewer at your
+venue would object to in the new version that they would not have in the old
+one. Optionally, it prepares an anonymized A/B package for a council of other
+models (two rounds with the order swapped, and a second model from the
+rewriting model's own family), which you send with your own tools.
 
 ## Managing the install
 
