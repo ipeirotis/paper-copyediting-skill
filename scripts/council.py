@@ -216,8 +216,10 @@ def drop_macro(text, name, nargs=1, replacement=""):
     return "".join(parts), count
 
 
-def drop_env(text, name):
+def drop_env(text, name, log=None):
     pat = re.compile(r"\\begin\{" + re.escape(name) + r"\}.*?\\end\{" + re.escape(name) + r"\}", re.S)
+    if log is not None:
+        log.extend(m.group(0) for m in pat.finditer(text))
     return pat.subn("", text)
 
 
@@ -228,19 +230,68 @@ _ACK_HEAD = re.compile(
     r"\{\s*Acknowledge?ments?\s*\}|\\acknowledge?ments?(?![A-Za-z])", re.I)
 _HEADING = re.compile(r"\\(part|chapter|section|subsection|subsubsection|paragraph|subparagraph)(?![A-Za-z])")
 _ACK_STOP = re.compile(r"\\(?:appendix|bibliography|bibliographystyle|printbibliography)(?![A-Za-z])"
-                       r"|\\begin\{thebibliography\}|\\end\{document\}")
+                       r"|\\begin\{(?:thebibliography|document)\}|\\end\{document\}")
+_DEF_START = re.compile(
+    r"\\(?:(?:re|provide)?newcommand|DeclareRobustCommand|(?:New|Renew|Provide|Declare)DocumentCommand"
+    r"|(?:re)?newenvironment)\*?(?![A-Za-z@])|\\[egx]?def(?![A-Za-z@])")
 
 
-def drop_ack_sections(text):
+def _definition_end(text, m):
+    """Index just past the macro or environment definition that m starts, or None."""
+    k = m.end()
+    while k < len(text) and text[k] in " \t\n":
+        k += 1
+    if k < len(text) and text[k] == "{":  # {\name} or {envname}
+        k = _group_end(text, k)
+    else:  # \name
+        n = re.match(r"\\(?:[A-Za-z@]+|.)", text[k:])
+        if not n:
+            return None
+        k += n.end()
+    word = m.group(0)
+    if re.match(r"\\[egx]?def", word):  # parameter text, then the body
+        j = text.find("{", k)
+        return _group_end(text, j) if 0 <= j - k <= 200 else None
+    bodies = 2 if ("DocumentCommand" in word or "environment" in word) else 1
+    while bodies:
+        while k < len(text) and text[k] in " \t\n":
+            k += 1
+        if k < len(text) and text[k] == "[":  # [n] and [default]
+            k = _group_end(text, k, "[", "]")
+        elif k < len(text) and text[k] == "{":
+            k = _group_end(text, k)
+            bodies -= 1
+        else:
+            return None
+    return k
+
+
+def _definition_spans(text):
+    spans = []
+    for m in _DEF_START.finditer(text):
+        if spans and m.start() < spans[-1][1]:
+            continue
+        end = _definition_end(text, m)
+        if end is not None:
+            spans.append((m.start(), end))
+    return spans
+
+
+def drop_ack_sections(text, log=None):
     """Remove each acknowledgment heading and its body, up to the next heading of the same
     or higher rank (a \\subsection acknowledgment stops at the next \\subsection), the
-    appendix, the bibliography, or the end of the document. The \\acknowledgments command
-    form counts as a section."""
+    appendix, the bibliography, \\begin{document}, or the end of the document. The
+    \\acknowledgments command form counts as a section. A heading inside a macro
+    definition (a preamble helper that typesets the acknowledgments) is not one."""
     count, pos = 0, 0
+    spans = _definition_spans(text)
     while True:
         m = _ACK_HEAD.search(text, pos)
         if not m:
             return text, count
+        if any(s <= m.start() < e for s, e in spans):
+            pos = m.end()
+            continue
         level = _LEVELS[m.group(1).lower()] if m.group(1) else _LEVELS["section"]
         stop_m = _ACK_STOP.search(text, m.end())
         stop = stop_m.start() if stop_m else len(text)
@@ -248,8 +299,11 @@ def drop_ack_sections(text):
             if _LEVELS[h.group(1)] <= level:
                 stop = h.start()
                 break
+        if log is not None:
+            log.append(text[m.start():stop])
         text = text[:m.start()] + text[stop:]
         pos = m.start()
+        spans = _definition_spans(text)
         count += 1
 
 
@@ -264,8 +318,22 @@ _ID_ENVS = ("ack", "acks", "acknowledgment", "acknowledgments", "acknowledgement
             "acknowledgements", "icmlauthorlist")
 
 
-def anonymize_tex(text):
-    """Remove comments, author identity, and acknowledgments. Returns (text, removed counts)."""
+_SCIENCE = re.compile(r"\\begin\{(?:theorem|lemma|proposition|corollary|proof|definition|equation|align"
+                      r"|figure|table)\*?\}|\\(?:cite[a-z]*|ref|eqref)\{")
+
+
+def describe_removal(snippet):
+    """One report line for removed acknowledgment text, marked CHECK when it is long or holds
+    what looks like scientific content, so an over-deletion is visible before sending."""
+    flat = " ".join(snippet.split())
+    check = len(snippet) > 1500 or _SCIENCE.search(snippet)
+    return (f"removed as acknowledgments, {len(snippet):,} characters"
+            + ("; CHECK, it may hold more than acknowledgments" if check else "") + f": {flat[:160]}")
+
+
+def anonymize_tex(text, log=None):
+    """Remove comments, author identity, and acknowledgments. Returns (text, removed counts).
+    When log is a list, the removed acknowledgment text is appended to it."""
     counts = {}
     text, counts["comments"] = strip_comments(text)
     text, literal = mask_literal(text)  # an example in a listing is not the paper's own markup
@@ -275,10 +343,10 @@ def anonymize_tex(text):
         if n:
             counts[name] = n
     for env in _ID_ENVS:
-        text, n = drop_env(text, env)
+        text, n = drop_env(text, env, log if env.startswith("ack") else None)
         if n:
             counts["env:" + env] = n
-    text, counts["acknowledgment sections"] = drop_ack_sections(text)
+    text, counts["acknowledgment sections"] = drop_ack_sections(text, log)
     text, n = re.subn(r"pdfauthor\s*=\s*\{[^{}]*\}\s*,?", "", text)
     if n:
         counts["pdfauthor"] = n
@@ -296,7 +364,7 @@ _INPUT = re.compile(r"\\(?:(input|include)(?![A-Za-z])\s*\{([^{}]*)\}"
                     r"|(import|subimport)(?![A-Za-z])\s*\{([^{}]*)\}\s*\{([^{}]*)\})")
 
 
-def flatten_tex(path, depth=0, warnings=None, root=None, base=None):
+def flatten_tex(path, depth=0, warnings=None, root=None, base=None, only=None):
     """Inline \\input, \\include, \\import, and \\subimport recursively, after stripping
     comments, so a commented-out \\input is not followed.
 
@@ -304,6 +372,7 @@ def flatten_tex(path, depth=0, warnings=None, root=None, base=None):
     current import directory, which is the root file's directory until an \\import
     changes it; \\import{dir}{file} sets it to dir under the root, and \\subimport{dir}{file}
     to dir under the current import directory, for everything the imported file includes.
+    An \\include that the root's \\includeonly leaves out is dropped, as in the compiled paper.
     """
     warnings = [] if warnings is None else warnings
     path = Path(path)
@@ -312,8 +381,16 @@ def flatten_tex(path, depth=0, warnings=None, root=None, base=None):
     text, _ = strip_comments(path.read_text())
     if depth > 20:
         sys.exit(f"\\input nesting deeper than 20 levels at {path}")
+    # An \input inside verbatim text is an example, not an inclusion.
+    masked, literal = mask_literal(text)
+    if depth == 0:
+        io = re.search(r"\\includeonly\s*\{([^{}]*)\}", masked)
+        only = {s.strip() for s in io.group(1).split(",") if s.strip()} if io else None
 
     def resolve(m):
+        if m.group(1) == "include" and only is not None and m.group(2).strip() not in only:
+            warnings.append(f"excluded by \\includeonly, left out: {m.group(0)}")
+            return ""
         if m.group(1):  # \input{a} or \include{a}: the import directory stays as it is
             target, new_base = base / m.group(2), base
         else:  # \import{dir}{file} or \subimport{dir}{file}: the file's inclusions follow dir
@@ -323,12 +400,10 @@ def flatten_tex(path, depth=0, warnings=None, root=None, base=None):
         cands = [target] if target.suffix else [target.with_suffix(".tex"), target]
         for c in cands:
             if c.is_file():
-                return flatten_tex(c, depth + 1, warnings, root, new_base)[0]
+                return flatten_tex(c, depth + 1, warnings, root, new_base, only)[0]
         warnings.append(f"not found, left as is: {m.group(0)}")
         return m.group(0)
 
-    # An \input inside verbatim text is an example, not an inclusion.
-    masked, literal = mask_literal(text)
     return unmask_literal(_INPUT.sub(resolve, masked), literal), warnings
 
 
@@ -372,11 +447,12 @@ def _load_version(paths):
     if not suffixes <= TEXT_SUFFIXES:
         sys.exit(f"unsupported input type(s): {sorted(suffixes)}; use .tex, .md, .txt, or one .pdf")
     if suffixes == {".tex"}:
-        chunks, warnings, removed = [], [], {}
+        chunks, warnings, removed, log = [], [], {}, []
         for p in paths:
             flat, warnings = flatten_tex(p, warnings=warnings)
             chunks.append(flat)
-        text, removed = anonymize_tex("\n\n".join(chunks))
+        text, removed = anonymize_tex("\n\n".join(chunks), log)
+        warnings.extend(describe_removal(s) for s in log)
         return "tex", text, removed, warnings
     text, removed = anonymize_plain("\n\n".join(p.read_text() for p in paths))
     return "text", text, removed, []

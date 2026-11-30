@@ -153,6 +153,30 @@ class TestLatex(unittest.TestCase):
         self.assertEqual(removed["acknowledgment sections"], 1)
         self.assertNotIn("author", removed)
 
+    def test_ack_helper_definition_is_not_an_ack_section(self):
+        src = ("\\newcommand{\\acknowledgments}{\\section*{Acknowledgments}}\n"
+               "\\def\\ackhead{\\subsection*{Acknowledgements}}\n\\begin{document}\n"
+               "ABSTRACT TEXT\n\\section{Introduction}\nINTRO\n\\acknowledgments Thanks, Bob.\n\\end{document}")
+        out, removed = council.anonymize_tex(src)
+        self.assertIn("\\newcommand{\\acknowledgments}{\\section*{Acknowledgments}}", out)
+        self.assertIn("\\def\\ackhead{\\subsection*{Acknowledgements}}", out)
+        self.assertIn("\\begin{document}\nABSTRACT TEXT\n\\section{Introduction}\nINTRO", out)
+        self.assertNotIn("Bob", out)  # the real use is still removed
+        self.assertEqual(removed["acknowledgment sections"], 1)
+
+    def test_removed_acknowledgments_are_shown_for_review(self):
+        log = []
+        council.anonymize_tex("\\section*{Acknowledgments}\nThanks, Bob.\n"
+                              "\\begin{theorem}T\\end{theorem}\n\\end{document}", log)
+        self.assertEqual(len(log), 1)
+        line = council.describe_removal(log[0])
+        self.assertIn("CHECK", line)  # a theorem inside: flagged, not silently gone
+        self.assertNotIn("CHECK", council.describe_removal("\\section*{Acknowledgments} Thanks, Bob."))
+
+    def test_ack_removal_never_crosses_begin_document(self):
+        out, _ = council.anonymize_tex("\\section*{Acknowledgments}\n\\begin{document}\nBODY\n\\end{document}")
+        self.assertIn("\\begin{document}\nBODY", out)
+
     def test_ack_removal_stops_at_sibling_heading(self):
         src = ("\\subsection{Acknowledgments}\nThanks, Bob.\n"
                "\\subsection{Proof of the main theorem}\nPROOF TEXT\n"
@@ -177,6 +201,20 @@ class TestLatex(unittest.TestCase):
             self.assertEqual(flat.split(), ["FRESH", "SECTION", "RESULT", "SECTION", "PLOT",
                                             "STALE", "ROOT", "RESULT"])  # the root \input stays root-relative
             self.assertEqual(warnings, [])
+
+    def test_includeonly_leaves_out_excluded_includes(self):
+        with tempfile.TemporaryDirectory() as d:
+            d = Path(d)
+            (d / "current.tex").write_text("CURRENT CHAPTER\n")
+            (d / "obsolete.tex").write_text("OBSOLETE CLAIMS\n")
+            (d / "macros.tex").write_text("MACROS\n")
+            (d / "main.tex").write_text("\\includeonly{current}\n\\input{macros}\n\\begin{document}\n"
+                                        "\\include{current}\n\\include{obsolete}\n\\end{document}\n")
+            flat, warnings = council.flatten_tex(d / "main.tex")
+            self.assertIn("CURRENT CHAPTER", flat)
+            self.assertIn("MACROS", flat)  # \input is not filtered by \includeonly
+            self.assertNotIn("OBSOLETE CLAIMS", flat)
+            self.assertEqual(warnings, ["excluded by \\includeonly, left out: \\include{obsolete}"])
 
     def test_verbatim_input_is_not_expanded(self):
         with tempfile.TemporaryDirectory() as d:
@@ -258,7 +296,10 @@ class TestRunAndScore(unittest.TestCase):
         self.assertNotIn("Lovelace", text)
         self.assertNotIn("AUTHOR QUESTION", text)
         self.assertIn("VENUE", (self.pkg / "prompt.txt").read_text())
-        self.assertIn("self-reference", (self.pkg / "anonymization-report.txt").read_text())
+        report = (self.pkg / "anonymization-report.txt").read_text()
+        self.assertIn("self-reference", report)
+        self.assertIn("removed as acknowledgments", report)
+        self.assertIn("Difference Engine Foundation", report)  # the author sees exactly what went
 
     def test_swap_rule_host_split_and_resume(self):
         behaviour = {"h1": prefers_clear(), "h2": prefers_clear(),
