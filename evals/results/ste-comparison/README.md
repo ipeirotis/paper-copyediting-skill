@@ -1,6 +1,6 @@
 # ASD-STE100 change: before/after benchmark
 
-This is the before/after measurement for the ASD-STE100 change (PR #57), as `TASKS.md` requires. It covers seven cases: the four built from the repo's examples and three written for this change (`ste-connectors`, `ste-procedure`, `ste-vague`), each built around the diagnostics the change adds.
+This is the before/after measurement for the ASD-STE100 change (PR #57), as `BACKLOG.md` requires. It covers seven cases: the four built from the repo's examples and three written for this change (`ste-connectors`, `ste-procedure`, `ste-vague`), each built around the diagnostics the change adds.
 
 ## Setup
 
