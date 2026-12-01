@@ -34,6 +34,8 @@ location before doing anything else.
 - Emit the staged plan (the next section) before any editing, and do not start
   rewriting until the author has seen it and confirmed the section order.
 - Never rewrite the whole paper in one pass. Process one section at a time.
+  (A from-scratch rewrite of the whole paper into a new file is
+  `/paper:teach`, on the author's explicit opt-in, not this loop.)
 - Honor `revision_stage` from `<paper_context>` throughout. Do not flip it to
   `final polish` until the final-polish step, and only with the author's
   go-ahead.

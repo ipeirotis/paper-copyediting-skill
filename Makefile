@@ -6,7 +6,7 @@
 SHELL := /usr/bin/env bash
 INSTALL := ./install.sh
 
-.PHONY: help install update uninstall init check version lint check-version check-examples check-protected test-install bump test eval-selftest
+.PHONY: help install update uninstall init check version lint check-version check-examples check-protected test-install bump test eval-selftest council-selftest
 
 help:
 	@echo "blue-pencil"
@@ -26,8 +26,9 @@ help:
 	@echo "  make check-protected Diff protected content between example input and output"
 	@echo "  make test-install   Hermetic tests for install.sh (init, commands, refresh, update)"
 	@echo "  make bump VERSION=x.y.z   Bump the version in all three sites"
-	@echo "  make test           Run check-version, lint, check-examples, check-protected, test-install, eval-selftest"
+	@echo "  make test           Run check-version, lint, check-examples, check-protected, test-install, eval-selftest, council-selftest"
 	@echo "  make eval-selftest  Offline self-test of the evaluation pilot code grader (evals/)"
+	@echo "  make council-selftest Offline self-test of scripts/council.py (no network, no SDKs)"
 
 install:
 	@$(INSTALL)
@@ -69,5 +70,8 @@ bump:
 eval-selftest:
 	@python3 -m unittest evals/grader_tests/test_protected.py
 
-test: check-version lint check-examples check-protected test-install eval-selftest
+council-selftest:
+	@python3 -m unittest scripts/test_council.py
+
+test: check-version lint check-examples check-protected test-install eval-selftest council-selftest
 	@echo "All checks passed."
