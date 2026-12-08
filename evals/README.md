@@ -88,3 +88,4 @@ Reused from Anthropic's skill-creator:
 - `cases/`: the test passages. Four are built from the repo's examples by `build_cases.py`; three (`ste-*`) are written by hand to exercise the ASD-STE100 diagnostics and are kept when the catalog is rebuilt. Each has `input.txt` (the passage), `context.txt` (paper context), and `request.txt` (the editing request).
 - `grader_tests/`: damaged and harmless revisions (`cases.json`) and the offline code grader test (`test_protected.py`).
 - `results/pilot-001/`: the saved pilot. Start with `review.md`.
+- `teach-not-preach/`: a separate eval for whole-paper teaching rewrites (`/paper:teach`), with a ten-paper baseline from model judges and a human study. Its results are in `results/teach-not-preach/`. See its [README](teach-not-preach/README.md).
