@@ -3,169 +3,155 @@
 [![Version](https://img.shields.io/badge/version-3.0.0-blue.svg)](CHANGELOG.md)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
-An academic-editor skill for AI coding agents such as [Claude Code](https://claude.com/claude-code). Point the agent at a section of your paper: it diagnoses what is weak, rewrites it, and logs every change with a reason. Your citations, numbers, math, and writing voice are never silently altered.
+An academic editor for AI coding agents such as [Claude Code](https://claude.com/claude-code). It edits papers you have already written. Give it a section and it diagnoses what is weak, rewrites it, and explains every change. Give it the whole paper and it plans a revision with you, section by section, or, if you ask, rewrites the paper from scratch into a new file and checks the result against the original. Your citations, numbers, math, and voice are never silently changed.
 
-## Quickstart
+## Install
 
-1. **Install** (needs `git` and `bash`):
+You need `git` and `bash`. One command installs the skill and adds the `/paper:` commands to Claude Code in every project:
 
-   ```bash
-   curl -sSL https://raw.githubusercontent.com/ipeirotis/blue-pencil/main/install.sh | bash
-   ```
+```bash
+curl -sSL https://raw.githubusercontent.com/ipeirotis/blue-pencil/main/install.sh | bash -s -- --commands
+```
 
-2. **Set up your paper** (once, inside your paper's git repo):
+Restart Claude Code (or start a new session) and type `/paper:` to see the commands.
 
-   ```bash
-   cd /path/to/your/paper
-   ~/.local/share/blue-pencil/install.sh --init
-   ```
+- **Another coding agent?** The same command links the skill into `~/.agents/skills/` for agents that load skills from there. The `/paper:` commands are Claude Code only; elsewhere, ask in plain English.
+- **claude.ai or another chat app?** Nothing to install. Paste [`SKILL.md`](SKILL.md) into the conversation along with your section.
 
-   This records target venue, audience, core thesis, and revision stage, writes
-   `AGENTS.md`, and registers the `/paper:` commands in the repo. Audience and
-   revision stage drive editing; venue and thesis improve paper-level checks but
-   no longer block a section edit. If your paper folder is not a git repo, copy
-   [`examples/AGENTS.md.template`](examples/AGENTS.md.template) to `AGENTS.md`
-   by hand instead.
+## Use
 
-3. **Ask in plain English:**
+Open Claude Code in your paper's folder and name the file or section:
 
-   > Revise the introduction in `intro.tex` so it flows better.
+```text
+/paper:revise intro.tex
+```
 
-A full run returns four sections: **Diagnosis**, **Revised text**, **Change
-rationale**, and **Author questions**. The explicit quick pass returns its
-shorter three-part contract. See
-[`examples/worked-example.md`](examples/worked-example.md) for a complete full
-run; the other files in `examples/` show more scenarios.
+Plain English works too:
 
-Using claude.ai or another chat surface instead of a coding agent? Skip the installer: paste `SKILL.md` into the conversation along with your section.
+> Revise the introduction in `intro.tex` so it flows better.
 
-> **Upgrading from v2:** the v2 updater cannot run migration logic introduced
-> in v3 after it replaces its own checkout. After the first `--update`, run the
-> new v3 `install.sh --init` once inside every paper repo previously initialized
-> with v2. This removes the copied analyst and scholar commands and refreshes
-> `/paper:loop`.
+The first time, it asks two questions: who the paper is for, and what stage it is at (first draft, response to reviewers, or final polish). To answer once per paper, save the answers in an `AGENTS.md` file in the paper's folder:
 
-## What it guarantees
+```bash
+cp ~/.local/share/blue-pencil/examples/AGENTS.md.template AGENTS.md
+```
 
-- **Diagnoses before editing.** You see what is weak, and every change comes with a reason.
-- **Protects your science.** Numbers, statistics, citations, equations, and quotes are never silently changed; anything suspect comes back as a question for you.
-- **Keeps your voice, and knows when to stop.** Already-good prose is returned unchanged, not reworded to look busy.
-- **Strips AI tells.** No em-dashes, no "Furthermore/Moreover", no throat-clearing, no manufactured hooks.
-- **Runs every applicable check, and shows its work.** A revision walks the skill's reference passes in a fixed order (logic, section lens, exposition, altitude, hedging, narrative, rhythm, subtraction, style, copyediting) and lists the ones it ran on a `References loaded:` line, so a skipped pass is visible, not silent.
+Then replace the four `[REPLACE: ...]` lines. If the folder already has an `AGENTS.md`, copy just the `<paper_context>` block into it. `audience` and `revision_stage` are the ones that matter; `target_venue` and `core_thesis` sharpen whole-paper checks but are optional.
 
-LaTeX and pasted plain text are first-class. From Word or Google Docs, paste the text in and reapply formatting afterwards.
+A full section edit returns four parts: **Diagnosis**, **Revised text**, **Change rationale**, and **Author questions**. [`examples/worked-example.md`](examples/worked-example.md) shows a complete run, and the other files in `examples/` show more cases.
+
+LaTeX and plain text work directly. From Word or Google Docs, paste the text in and reapply formatting afterwards.
 
 ## Commands
 
-Plain-English requests work in any agent that reads the skill. Start with
-`/paper:revise` unless one of the narrower intents below fits better. In Claude
-Code, `--init` also registers these:
+If you are unsure, start with `/paper:revise`.
 
-| I want to... | Use |
-|--------------|-----|
-| Improve a section and see the full diagnosis | `/paper:revise` |
-| Make a quick, conservative edit with a short report | `/paper:quick` |
-| Get advice without a rewrite | `/paper:feedback` |
-| Fix sentence-level issues after the argument is stable | `/paper:polish` |
-| Revise an entire paper in controlled stages | `/paper:loop` |
-| Rewrite a convoluted paper from scratch into a new file | `/paper:teach` |
-
-The complete command list is:
+**One section**
 
 | Command | What it does |
 |---------|--------------|
-| `/paper:revise <section>` | Full diagnose-then-rewrite pass. |
-| `/paper:quick <passage>` | Conservative rewrite with up to three change bullets. |
+| `/paper:revise <section>` | Diagnose, rewrite, and explain every change. The default. |
+| `/paper:quick <passage>` | A quick, conservative edit with up to three change notes. |
 | `/paper:feedback <section>` | Diagnosis only, no rewrite. |
-| `/paper:clarify <section>` | Make the section clearer to a non-specialist. |
-| `/paper:human <section>` | Narrative spine plus AI-tell scrub: read human, not LLM. |
-| `/paper:polish <section>` | Sentence-level copyediting only, no restructuring. |
-| `/paper:rebut <comments + section>` | Edit only the paragraphs reviewers flagged. |
-| `/paper:triage <decision letter>` | Severity-ranked comment table and suggested order of work. |
-| `/paper:letter` | Draft or improve the response-to-reviewers letter. |
-| `/paper:read <paper>` | Whole-paper cold read: where a reader stops following, plus a dispatch list. |
-| `/paper:consistency <paper>` | Cross-section drift and stale-summary check. |
-| `/paper:loop <paper>` | Plan and drive a whole-paper edit, section by section, pausing at each author checkpoint. |
-| `/paper:teach <paper>` | Rewrite the whole paper from scratch into a new file, planned like a well-planned lecture, then rigor-check it against the original. Runs only on explicit opt-in. |
+| `/paper:clarify <section>` | Make it clearer to a reader outside your subfield. |
+| `/paper:human <section>` | Give it a narrative line and remove phrasing that reads as AI-written. |
+| `/paper:polish <section>` | Sentence-level copyediting once the argument is settled. |
 
-To register the commands in every project instead of one repo, run `install.sh --commands`.
+**The whole paper**
+
+| Command | What it does |
+|---------|--------------|
+| `/paper:read <paper>` | Read it cold, as your intended reader would, and report where that reader stops following. No rewrite. |
+| `/paper:loop <paper>` | Revise the paper in stages, one section at a time, pausing for your approval at each step. |
+| `/paper:teach <paper>` | Rewrite the paper from scratch into a new file, in an order a reader can follow, then check it against the original. Runs only after you opt in. |
+| `/paper:consistency <paper>` | Find places where sections disagree or a summary no longer matches the text. |
+
+**Reviews**
+
+| Command | What it does |
+|---------|--------------|
+| `/paper:triage <decision letter>` | Rank reviewer comments by severity and map each to a section. |
+| `/paper:rebut <comments + section>` | Edit only the paragraphs reviewers flagged. |
+| `/paper:letter` | Draft or improve the response-to-reviewers letter. |
+
+`<paper>` is the root `.tex` file (the skill follows its `\input` and `\include` lines) or the section files in reading order. `/paper:loop` also takes the paper's folder.
+
+## Revising a whole paper: `/paper:loop` or `/paper:teach`
+
+Both work on the full paper. Pick by what is wrong with it.
+
+- **The structure works; the prose needs work.** Use `/paper:loop`. It keeps your paper's order and edits in place: a cold read of the whole paper, section-by-section rewrites, a consistency check, a refresh of the abstract and introduction, and a final polish. It stops when further edits would be different rather than better.
+- **The content is right, but only the authors can follow the order.** Use `/paper:teach`. It writes a new version from scratch, planned the way a good lecture is: each part raises a question, defines what the reader needs, answers it, and leads into the next part. The text stays a research paper for your venue, with no "lecture", "student", or "let's".
+
+### How `/paper:teach` works
+
+```text
+/paper:teach main.tex
+```
+
+1. **You opt in.** It names the new file (`main-rewrite.tex` by default), says what it will and will not change, and asks up to six questions: who the reader is, what they should take away, the venue and page limit, what may move to an appendix, which example already in the paper can run through it, and what is off-limits. Nothing is written until you say yes.
+2. **You approve a plan.** It inventories the original (each claim at its stated strength, definitions, assumptions, formal results, method details, comparisons with prior work, limitations) and proposes a section plan with a length budget and any cuts. You can edit the plan before it starts.
+3. **It writes the new file**, one section at a time. Your preamble, macros, figures, tables, equations, citations, numbers, notation, and terminology carry over unchanged. Open questions are marked in the file as `% AUTHOR QUESTION` comments.
+4. **It checks rigor.** The new version is a draft until a check against the original passes: every inventory item is accounted for; nothing is weakened, overstated, or new; and a reviewer comparison asks what a skeptical reviewer at your venue would object to in the new version but not in the old one. It repairs what fails and checks again. Any trade between readability and rigor comes to you as a choice.
+5. **Optional: a second opinion from other models.** It can send both versions, anonymized and in random order, to models from Anthropic, OpenAI, and Google, and ask which is easier to follow and which is more likely to be accepted at your venue. Each judge reads the pair twice with the order swapped, and judges from the same family as the model that wrote the rewrite are reported separately. Before anything is sent, it shows you the anonymized files and asks which providers may receive them. This step uses [`scripts/council.py`](scripts/council.py) and needs the provider SDKs (`pip install anthropic openai google-genai`) and your API keys (`ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `GEMINI_API_KEY`).
+
+Your original files are never modified, and adopting the new version is your decision. Once you adopt it, run `/paper:read` on it, then `/paper:consistency` and `/paper:polish`.
+
+## What it guarantees
+
+- **Diagnosis before editing.** You see what is weak, and every change comes with a reason.
+- **Your science stays intact.** Numbers, statistics, citations, equations, and quotes are never silently changed. Anything suspect comes back to you as a question.
+- **Your voice stays, and it knows when to stop.** Prose that already works is returned unchanged rather than reworded to look busy. `/paper:teach` is the one mode that rewrites everything, and it writes to a new file.
+- **No AI tells.** No em-dashes, no "Furthermore" or "Moreover", no throat-clearing, no manufactured hooks.
+- **It shows its work.** Each revision lists the editing passes it ran (logic, section lens, exposition, altitude, hedging, narrative, rhythm, subtraction, style, copyediting) on a `References loaded:` line, so a skipped pass is visible.
 
 ## Companion skills
 
-Blue Pencil edits prose but does not execute analyses or retrieve literature.
-Install these separately when you need those capabilities:
+Blue Pencil edits prose. It does not run analyses or look up literature. For those, install these separately:
 
-- [`facts-and-figures`](https://github.com/ipeirotis/facts-and-figures) verifies reported
-  numbers against a repository's analysis pipeline, regenerates figures from
-  unchanged data, and runs analyses explicitly specified by the author.
-- [`citation-needed`](https://github.com/ipeirotis/citation-needed) retrieves and
-  reads sources to audit citations and identify prior-work leads.
+- [`facts-and-figures`](https://github.com/ipeirotis/facts-and-figures) checks reported numbers against a repository's analysis pipeline, regenerates figures from unchanged data, and runs analyses the author specifies.
+- [`citation-needed`](https://github.com/ipeirotis/citation-needed) reads cited sources to audit citations and suggests prior work to look at.
 
-The skills are independent: installing Blue Pencil does not install or invoke
-either companion.
+The skills are independent: installing Blue Pencil does not install or call either one.
 
-## Editing a whole paper
+## Updating, pinning, and uninstalling
 
-Run `/paper:loop`. It plans the full loop (whole-paper cold read, section-by-section rewrite, consistency check, front-matter refresh, final polish) and drives it with you, one section at a time. The governing principle: diagnose globally, edit locally, validate globally, polish conservatively. Stop when the remaining edits would be merely different rather than better; unchanged prose is a valid result.
-
-## Rewriting a whole paper from scratch
-
-Some papers have the right content in an order that only the authors can
-follow. `/paper:teach` rewrites the whole paper into a new file, planned the
-way a well-planned lecture is (each part motivates a question, defines what the
-reader needs, explains it, and hands off to the next part), while the text
-stays a research paper for your venue: no "lecture", "student", or "let's".
-It asks a few questions first, shows you an inventory of the original and a
-section plan for approval, and never touches the original files.
-
-The new version is a draft until a rigor check against the original passes:
-every claim, assumption, formal result, method detail, comparison with prior
-work, and limitation is accounted for, nothing is weakened, overstated, or
-new, and a reviewer-risk comparison asks what a skeptical reviewer at your
-venue would object to in the new version that they would not have in the old
-one.
-
-Optionally, `scripts/council.py` puts both versions in front of a council of
-models from several providers (Claude, ChatGPT, Gemini), anonymized and
-labeled at random, and asks each for readability and acceptance chances at
-your venue. Every judge reads the pair twice with the order swapped, the
-family of the model that wrote the rewrite gets a second judge and is
-reported separately, and any rigor gap a judge quotes comes back for you to
-verify. It needs the provider SDKs (`pip install anthropic openai
-google-genai`) and your API keys in the environment, and it asks before
-sending your paper anywhere.
-
-## Managing the install
-
-The installer clones into `~/.local/share/blue-pencil` and symlinks it into `~/.agents/skills/` and `~/.claude/skills/`. Run these as `~/.local/share/blue-pencil/install.sh <flag>`, or append the flag to the curl one-liner as `bash -s -- <flag>`:
+The installer clones the skill into `~/.local/share/blue-pencil` and links it into `~/.claude/skills/` and `~/.agents/skills/`. Manage it with that clone's `install.sh`:
 
 ```bash
-install.sh --update       # update both targets (or: git -C ~/.local/share/blue-pencil pull)
-install.sh --check        # show install state, version, and tracked ref
-install.sh --ref v1.16.0  # pin to a tag, branch, or commit (sticky until changed)
-install.sh --uninstall    # remove the symlinks and globally registered commands
+~/.local/share/blue-pencil/install.sh --update
 ```
 
-Commands installed by `--init` are project-local copies. Follow the v2 upgrade
-step near the Quickstart once in every previously initialized paper repo.
-Running `--update` from inside a paper repo refreshes that repo automatically,
-but it cannot safely discover other paper repositories on your machine.
+| Flag | What it does |
+|------|--------------|
+| `--update` | Update the skill and the `/paper:` commands. |
+| `--check` | Show what is installed, the version, and the tracked ref. |
+| `--ref v3.0.0` | Pin to a tag, branch, or commit. The pin stays until you change it. |
+| `--commands` | Add the `/paper:` commands to every project. |
+| `--init` | Inside a paper's git repo: write `AGENTS.md` from four prompts and add the `/paper:` commands to that repo only. |
+| `--uninstall` | Remove the skill links and the global `/paper:` commands. |
 
-Pinning to a release that predates the bundled commands removes the registered
-command sets for compatibility and remembers your opt-in, whether the pin runs
-as an install or an update. The pinned checkout's own `install.sh` is that
-older release's and cannot restore them, and a pin to a tag or commit stays
-sticky, so a bare update selects the old ref again. Return with the curl
-one-liner and an explicit newer ref, `bash -s -- --update --ref main`, or run
-`--commands` (and `--init` in each initialized paper repo) after updating; the
-downgrade prints this same note.
+Every flag also works through the one-liner: `curl -sSL https://raw.githubusercontent.com/ipeirotis/blue-pencil/main/install.sh | bash -s -- <flag>`. Running the one-liner with no flag installs the skill without the `/paper:` commands.
 
-If you installed this under its old name, `paper-revision-editor`, running any `install.sh` mode once migrates the install in place; usage is unchanged.
+Use either `--commands` (every project) or `--init` (one repo) for the commands, not both.
+
+<details>
+<summary>Upgrades, downgrades, and older installs</summary>
+
+**Upgrading from v2.** The v2 updater cannot run the migration logic added in v3 after it replaces its own checkout. After your first `--update`, run the new `install.sh --init` once inside every paper repo you initialized with v2. This removes the old analyst and scholar commands and refreshes `/paper:loop`.
+
+**Repos set up with `--init`.** `--init` copies the commands into the repo. Running `--update` from inside that repo refreshes them; the installer cannot find your other paper repos on its own, so run it in each one. `--uninstall` leaves these copies in place; to remove them, delete `.claude/commands/paper/` and `.claude/agents/paper-reviser.md` in that repo.
+
+**Pinning to an older release.** A release that predates the bundled commands cannot serve them, so pinning to it removes the registered commands but remembers that you had them. That release's own `install.sh` cannot restore them, and a pin to a tag or commit stays in place, so a plain `--update` selects the old release again. To come back, run the one-liner with an explicit newer ref, `bash -s -- --update --ref main`, or run `--commands` (and `--init` in each initialized paper repo) after updating. The downgrade prints this same note.
+
+**The old name.** If you installed this as `paper-revision-editor`, running any `install.sh` mode once moves the install to the new name. Usage is unchanged.
+
+</details>
 
 ## For maintainers
 
-`make bump VERSION=x.y.z` keeps `VERSION`, `SKILL.md`, and the README badge in lockstep; `make test` runs the same checks as CI. See `scripts/README.md` for the release steps.
+`make bump VERSION=x.y.z` keeps `VERSION`, `SKILL.md`, and the README badge in lockstep; `make test` runs the same checks as CI. See [`scripts/README.md`](scripts/README.md) for the release steps.
 
 ## License
 
-MIT. See `LICENSE`.
+MIT. See [`LICENSE`](LICENSE).

@@ -28,6 +28,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/). Versions use [Se
 
 ### Changed
 
+- `README.md`: a one-command install (`--commands`) and a shorter path to a first edit, with paper context saved by copying the `AGENTS.md` template; the commands in one table grouped by section, whole paper, and reviews; a section on choosing between `/paper:loop` and `/paper:teach` with a step-by-step account of `/paper:teach`, including the optional council; a flag table for managing the install, with upgrade, downgrade, and old-name notes moved into a collapsed block.
 - `scripts/lint.sh` skips `evals/results/`, which holds raw saved model replies.
 - `references/ai-tells-to-avoid.md` lists two sentences first among em-dash replacements so removing an em-dash does not default to lengthening multi-clause sentences.
 - `SKILL.md`, `references/exposition.md`, `/paper:polish`, and `/paper:clarify` name the second-language reader and point to the new checks from the writing-quality rule, the restraint checklist, and the read-cold pass.
