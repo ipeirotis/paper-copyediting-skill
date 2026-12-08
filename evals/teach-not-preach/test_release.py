@@ -62,7 +62,9 @@ class ReleaseTest(unittest.TestCase):
         papers = json.loads((HERE / "papers.json").read_text())["papers"]
         if all(any(s in p["license"] for s in PERMISSIVE) for p in papers):
             return
-        shipped = [f for f in list(HERE.rglob("*")) + list(RES.rglob("*")) if f.suffix in (".tex", ".pdf", ".bbl") or (f.suffix == ".txt" and f.name != "requirements.txt")]
+        local = HERE / "work"  # fetch_originals.py output, ignored by git
+        files = [f for f in list(HERE.rglob("*")) + list(RES.rglob("*")) if local not in f.parents]
+        shipped = [f for f in files if f.suffix in (".tex", ".pdf", ".bbl") or (f.suffix == ".txt" and f.name != "requirements.txt")]
         self.assertEqual(shipped, [], "paper or rewrite files found, but some papers are not under a permissive license")
 
 

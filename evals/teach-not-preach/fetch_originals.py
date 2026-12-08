@@ -100,7 +100,9 @@ def main():
         if a.plain or a.passages:
             txt = work / "plain" / f"{p['key']}_original.txt"
             txt.parent.mkdir(parents=True, exist_ok=True)
-            subprocess.run([sys.executable, str(HERE / "pipeline" / "to_plain.py"), str(out), str(txt)], check=True)
+            r = subprocess.run([sys.executable, str(HERE / "pipeline" / "to_plain.py"), str(out), str(txt)])
+            if r.returncode != 0:
+                print(f"{p['key']}: no plain text (pandoc failed; see README)")
     if a.passages:
         pairs = json.loads((RESULTS / "human" / "pairs.json").read_text())
         for pr in pairs:

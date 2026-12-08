@@ -48,7 +48,10 @@ def main():
         try:
             j = parse_json(txt)
         except Exception as e:
-            j = {"parse_error": str(e)}
+            # Leave no cached .json, so a rerun asks again; the raw reply stays for inspection.
+            raise RuntimeError(f"{which}: audit reply is not valid JSON ({e}); see {out / (which + '.raw.txt')}") from e
+        if not isinstance(j.get("rigor_issues"), list):
+            raise RuntimeError(f"{which}: audit reply has no rigor_issues list; see {out / (which + '.raw.txt')}")
         (out / f"{which}.json").write_text(json.dumps(j, indent=1))
         return which, j
 

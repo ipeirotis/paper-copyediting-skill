@@ -94,7 +94,7 @@ All under `../results/teach-not-preach/`, one JSON object per line unless noted.
 - Claude judges showed a preference for Claude-written text in an earlier pilot, so judge and rewriter should come from different model families when possible.
 - The comprehension questions did not work: people who looked at a passage for 5 seconds still answered both correctly, and GPT-5.5 answered most of them with no passage at all (`llm_no_passage_correct`). Treat the comprehension fields as a failed measure.
 - Judges who came back for a second paper read much faster (median first read fell from about 75 seconds to about 25), probably because they knew both versions would be shown side by side.
-- Plain text comes from pandoc, so it depends on the pandoc version. With pandoc 3.1.3, 18 of 20 passages come out identical to the study text. Pandoc fails on the Snorkel source and returns only the abstract, so the two Snorkel passages cannot be cut automatically; the baseline used a hand-repaired plain text for Snorkel.
+- Plain text comes from pandoc, so it depends on the pandoc version. With pandoc 3.1.3, 18 of 20 passages come out identical to the study text. Pandoc fails on the Snorkel source, so `to_plain.py` stops with an error for it rather than hand the judges a partial text, and the two Snorkel passages cannot be cut automatically. The baseline used a hand-repaired plain text for Snorkel.
 - The pilot rounds on Batch Normalization and Model Cards (Claude and Gemini 4 Neon rewriters, head-to-head rewriter comparisons) are not included.
 
 ## Files
