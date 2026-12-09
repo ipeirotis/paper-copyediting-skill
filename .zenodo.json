@@ -1,0 +1,19 @@
+{
+  "title": "Blue Pencil: an academic editor for AI coding agents",
+  "description": "An academic editor for AI coding agents such as Claude Code. It diagnoses weak sections of a paper, rewrites them, and explains every change, without silently changing citations, numbers, math, or voice. Includes an evaluation suite (evals/), with the teach-not-preach eval of whole-paper teaching rewrites: ten arXiv papers, model judges, rigor audits, and an anonymized Prolific human study. Paper texts are not redistributed; evals/teach-not-preach/fetch_originals.py rebuilds them from arXiv.",
+  "upload_type": "software",
+  "license": "MIT",
+  "creators": [
+    {
+      "name": "Ipeirotis, Panos",
+      "affiliation": "New York University"
+    }
+  ],
+  "keywords": [
+    "academic writing",
+    "LLM evaluation",
+    "AI editing",
+    "readability",
+    "Claude Code"
+  ]
+}
