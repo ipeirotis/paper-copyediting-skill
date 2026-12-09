@@ -78,19 +78,13 @@ def call(which, system, user, tag="", max_tokens=16000, budget=None):
 
 
 def parse_json(text):
+    """Parse a model's JSON reply. Only a complete top-level object is accepted: a
+    truncated reply raises instead of yielding a nested object found inside it."""
     t = text.strip()
     if t.startswith("```"):
         t = t.split("\n", 1)[1].rsplit("```", 1)[0]
-    s, e = t.find("{"), t.rfind("}")
-    try:
-        return json.loads(t[s:e + 1])
-    except json.JSONDecodeError:
-        # fall back: find the first position where a JSON object decodes
-        dec = json.JSONDecoder()
-        for i, ch in enumerate(t):
-            if ch == "{":
-                try:
-                    return dec.raw_decode(t[i:])[0]
-                except json.JSONDecodeError:
-                    continue
-        raise
+    s = t.find("{")
+    if s < 0:
+        raise json.JSONDecodeError("no JSON object in reply", t, 0)
+    obj, _ = json.JSONDecoder().raw_decode(t[s:])
+    return obj

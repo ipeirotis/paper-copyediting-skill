@@ -32,9 +32,12 @@ def main():
     s = txt.find("\\documentclass")
     if s > 0:
         txt = txt[s:]
+    if "\\end{document}" not in txt:
+        # Keep the partial output for inspection, but never at the path the pipeline reuses.
+        pathlib.Path(out + ".truncated").write_text(txt)
+        sys.exit(f"{which} {inp}: rewrite has no \\end{{document}} (truncated); saved to {out}.truncated")
     pathlib.Path(out).write_text(txt)
-    ok = "\\end{document}" in txt
-    print(which, inp, "->", out, f"{len(txt.split())} words", "complete" if ok else "TRUNCATED", f"spent ~${spent():.2f}")
+    print(which, inp, "->", out, f"{len(txt.split())} words", f"spent ~${spent():.2f}")
 
 
 if __name__ == "__main__":
