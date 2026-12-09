@@ -5,6 +5,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/). Versions use [Se
 
 ## [Unreleased]
 
+## [3.1.0] - 2026-12-09
+
 ### Added
 
 - `evals/teach-not-preach/`: an eval for whole-paper teaching rewrites, with a baseline. Ten well-cited ML papers (arXiv IDs and versions in `papers.json`) were rewritten by Gemini 4 Carbon, audited for rigor by three models, fixed in two passes, and judged blind by three models; 17 screened Prolific judges compared passages from three of them. The papers are under arXiv's default license, so no paper or rewrite text ships: `fetch_originals.py` rebuilds the originals from arXiv and checks each against a hash, and `pipeline/` regenerates the rest. `evals/results/teach-not-preach/` holds the verdicts, audit notes (quotes removed), fix counts, Pangram scores, and anonymized human responses. `summarize.py` prints the baseline numbers, and `test_release.py` (in CI and `make eval-selftest`) checks that the results carry no paper text or Prolific IDs.

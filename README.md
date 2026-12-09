@@ -1,6 +1,6 @@
 # blue-pencil
 
-[![Version](https://img.shields.io/badge/version-3.0.0-blue.svg)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-3.1.0-blue.svg)](CHANGELOG.md)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
 An academic editor for AI coding agents such as [Claude Code](https://claude.com/claude-code). It edits papers you have already written. Give it a section and it diagnoses what is weak, rewrites it, and explains every change. Give it the whole paper and it plans a revision with you, section by section, or, if you ask, rewrites the paper from scratch into a new file and checks the result against the original. Your citations, numbers, math, and voice are never silently changed.
