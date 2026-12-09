@@ -1,0 +1,179 @@
+{
+ "note": "Papers in the teach-not-preach set. Texts are not redistributed: every paper is under arXiv's non-exclusive distribution license. fetch_originals.py downloads each source at the listed version and checks flattened_sha256.",
+ "papers": [
+  {
+   "key": "bn",
+   "arxiv_id": "1502.03167",
+   "version": 3,
+   "title": "Batch Normalization: Accelerating Deep Network Training by Reducing Internal Covariate Shift",
+   "authors": [
+    "Sergey Ioffe",
+    "Christian Szegedy"
+   ],
+   "venue": "ICML 2015",
+   "main_tex": "arx.tex",
+   "keep_inputs": [],
+   "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+   "flattened_sha256": "059326c6cdd06ec37b8bd8f92b52538a808a866a6667362bd651c9246b3b372e"
+  },
+  {
+   "key": "mc",
+   "arxiv_id": "1810.03993",
+   "version": 2,
+   "title": "Model Cards for Model Reporting",
+   "authors": [
+    "Margaret Mitchell",
+    "Simone Wu",
+    "Andrew Zaldivar",
+    "Parker Barnes",
+    "Lucy Vasserman",
+    "Ben Hutchinson",
+    "Elena Spitzer",
+    "Inioluwa Deborah Raji",
+    "Timnit Gebru"
+   ],
+   "venue": "FAT* 2019",
+   "main_tex": "main.tex",
+   "keep_inputs": [
+    "smiling_card.tex",
+    "toxicity_card.tex"
+   ],
+   "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+   "flattened_sha256": "648f55fdeaf287055212ac922530fa74428e023bef3fc6d15d3768bb1d76f146"
+  },
+  {
+   "key": "eqopp",
+   "arxiv_id": "1610.02413",
+   "version": 1,
+   "title": "Equality of Opportunity in Supervised Learning",
+   "authors": [
+    "Moritz Hardt",
+    "Eric Price",
+    "Nathan Srebro"
+   ],
+   "venue": "NeurIPS 2016",
+   "main_tex": "main.tex",
+   "keep_inputs": [],
+   "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+   "flattened_sha256": "84a7e76124ba15857b11cf345480fed36993a837c64afb689a30cad99196a04f"
+  },
+  {
+   "key": "tradeoffs",
+   "arxiv_id": "1609.05807",
+   "version": 2,
+   "title": "Inherent Trade-Offs in the Fair Determination of Risk Scores",
+   "authors": [
+    "Jon Kleinberg",
+    "Sendhil Mullainathan",
+    "Manish Raghavan"
+   ],
+   "venue": "ITCS 2017",
+   "main_tex": "arxiv-v02.tex",
+   "keep_inputs": [],
+   "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+   "flattened_sha256": "84c25a4017656a9174ec27fbcf627326e6c335f09124a4a196c3fb72c46275f3"
+  },
+  {
+   "key": "influence",
+   "arxiv_id": "1703.04730",
+   "version": 3,
+   "title": "Understanding Black-box Predictions via Influence Functions",
+   "authors": [
+    "Pang Wei Koh",
+    "Percy Liang"
+   ],
+   "venue": "ICML 2017",
+   "main_tex": "main.tex",
+   "keep_inputs": [],
+   "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+   "flattened_sha256": "6e642f684c3c176cf6fe64e56b0c3d3f0f650db9bf0eb8d90abe1558eef2958f"
+  },
+  {
+   "key": "gcn",
+   "arxiv_id": "1609.02907",
+   "version": 4,
+   "title": "Semi-Supervised Classification with Graph Convolutional Networks",
+   "authors": [
+    "Thomas N. Kipf",
+    "Max Welling"
+   ],
+   "venue": "ICLR 2017",
+   "main_tex": "main.tex",
+   "keep_inputs": [],
+   "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+   "flattened_sha256": "c2e888df542a79388fc16c28f1e2aa5dc3721c1fa3cdbbe9f0fe0df4a0c44c78"
+  },
+  {
+   "key": "ig",
+   "arxiv_id": "1703.01365",
+   "version": 2,
+   "title": "Axiomatic Attribution for Deep Networks",
+   "authors": [
+    "Mukund Sundararajan",
+    "Ankur Taly",
+    "Qiqi Yan"
+   ],
+   "venue": "ICML 2017",
+   "main_tex": "paper-icml.tex",
+   "keep_inputs": [],
+   "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+   "flattened_sha256": "d665b6763e0e18d607f208f3553be193587f73a1a09f9621d751e5b85fc8519e"
+  },
+  {
+   "key": "dpsgd",
+   "arxiv_id": "1607.00133",
+   "version": 2,
+   "title": "Deep Learning with Differential Privacy",
+   "authors": [
+    "Martín Abadi",
+    "Andy Chu",
+    "Ian Goodfellow",
+    "H. Brendan McMahan",
+    "Ilya Mironov",
+    "Kunal Talwar",
+    "Li Zhang"
+   ],
+   "venue": "ACM CCS 2016",
+   "main_tex": "main.tex",
+   "keep_inputs": [],
+   "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+   "flattened_sha256": "e6c6529e56f0be8df2c9c3081807aa0896d8a623122b4e1d7bcdbf015b4619a4"
+  },
+  {
+   "key": "snorkel",
+   "arxiv_id": "1711.10160",
+   "version": 1,
+   "title": "Snorkel: Rapid Training Data Creation with Weak Supervision",
+   "authors": [
+    "Alexander Ratner",
+    "Stephen H. Bach",
+    "Henry Ehrenberg",
+    "Jason Fries",
+    "Sen Wu",
+    "Christopher Ré"
+   ],
+   "venue": "PVLDB 11(3), 2017",
+   "main_tex": "snorkel_vldb17.tex",
+   "keep_inputs": [],
+   "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+   "flattened_sha256": "9a8c380ae44db3d92ca0ebb84df41a1c21b480c24596a879a7dffbb3e59d3358"
+  },
+  {
+   "key": "wsw",
+   "arxiv_id": "1703.08774",
+   "version": 2,
+   "title": "Who Said What: Modeling Individual Labelers Improves Classification",
+   "authors": [
+    "Melody Y. Guan",
+    "Varun Gulshan",
+    "Andrew M. Dai",
+    "Geoffrey E. Hinton"
+   ],
+   "venue": "AAAI 2018",
+   "main_tex": "main.tex",
+   "keep_inputs": [],
+   "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+   "flattened_sha256": "252e736bd37b31b2a28cf3d15f9702dd569331f80c07bb915d3041b7df9083bb"
+  }
+ ]
+}

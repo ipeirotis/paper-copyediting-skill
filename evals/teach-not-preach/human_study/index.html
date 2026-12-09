@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Reading study</title>
+<style>
+body{font:16px/1.6 Georgia,serif;color:#1d1d1f;background:#fafaf7;margin:0}
+main{max-width:1100px;margin:0 auto;padding:24px}
+.p{background:#fff;border:1px solid #ddd;border-radius:6px;padding:18px 22px;white-space:pre-wrap}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+h1,h2,h3{font-family:system-ui,sans-serif}
+.q{margin:18px 0;font-family:system-ui,sans-serif}
+.q label{display:block;margin:4px 0;cursor:pointer}
+.scale{display:flex;gap:8px;flex-wrap:wrap}
+.scale label{border:1px solid #bbb;border-radius:4px;padding:4px 10px}
+button{font:600 16px system-ui;padding:10px 22px;border:0;border-radius:6px;background:#57068c;color:#fff;cursor:pointer;margin-top:16px}
+button:disabled{background:#aaa}
+.muted{color:#666;font-family:system-ui;font-size:14px}
+@media(max-width:800px){.cols{grid-template-columns:1fr}}
+</style></head><body><main id="app">Loading…</main>
+<script>
+const U=new URLSearchParams(location.search), mode=U.get('mode')||'main';
+const PID=U.get('PROLIFIC_PID')||'test-'+Math.random().toString(36).slice(2,8), STUDY=U.get('STUDY_ID')||'', SESS=U.get('SESSION_ID')||'';
+const $=s=>document.querySelector(s), app=$('#app'), now=()=>Date.now()/1000;
+const esc=s=>s.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+function mc(name,q){return `<div class="q"><b>${esc(q.q)}</b>${q.options.map((o,i)=>`<label><input type="radio" name="${name}" value="${i}"> ${esc(o)}</label>`).join('')}</div>`}
+const SC=['A, clearly','A, somewhat','About the same','B, somewhat','B, clearly'];
+function scale(name,label){return `<div class="q"><b>${label}</b><div class="scale">${SC.map((s,i)=>`<label><input type="radio" name="${name}" value="${i-2}"> ${s}</label>`).join('')}</div></div>`}
+const val=n=>{const e=document.querySelector(`input[name="${n}"]:checked`);return e?+e.value:null};
+function gate(names,btn){const f=()=>{btn.disabled=names.some(n=>val(n)===null)};document.querySelectorAll('input').forEach(i=>i.onchange=f);f()}
+function finish(code){app.innerHTML=`<h2>Thank you.</h2><p class="muted">Returning you to Prolific…</p>`;
+  setTimeout(()=>location.href='https://app.prolific.com/submissions/complete?cc='+encodeURIComponent(code),1200)}
+async function post(url,b){const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)});return r.json()}
+
+async function qual(){
+  const d=await (await fetch('api/qual?pid='+encodeURIComponent(PID))).json(); let t0=now();
+  app.innerHTML=`<h2>Short reading test (about 5 minutes)</h2><p class="muted">Read the passage carefully. You will answer questions about it without seeing it again, followed by a few general machine-learning questions.</p><div class="p">${esc(d.passage)}</div><button id="go">I have read it</button>`;
+  $('#go').onclick=()=>{const tp=now()-t0;t0=now();
+    app.innerHTML=`<h2>Questions</h2>`+d.questions.map((q,i)=>mc('q'+i,q)).join('')+`<button id="sub">Submit</button>`;
+    const b=$('#sub');gate(d.questions.map((_,i)=>'q'+i),b);
+    b.onclick=async()=>{b.disabled=true;const answers=d.questions.map((q,i)=>({item:q.item,attention:!!q.attention,order:q.order,choice:val('q'+i)}));
+      const r=await post('api/qual',{pid:PID,study:STUDY,session:SESS,answers,seconds_on_passage:tp,seconds_on_questions:now()-t0});finish(r.code)}}
+}
+
+async function main_(){
+  const d=await (await fetch('api/assign?pid='+encodeURIComponent(PID)+'&paper='+encodeURIComponent(U.get('paper')||''))).json(); const res=[]; let attention=null;
+  const intro=()=>{app.innerHTML=`<h2>Which version reads better?</h2><p>You will see ${d.pairs.length} passages from machine-learning research papers. Each passage exists in two versions that present the same content in different ways.</p><p>For each passage you will first read one version and answer two questions about it without looking back. Then you will see both versions side by side and say which one reads better. Please read at your normal pace for a paper in your field. This takes about ${d.minutes} minutes.</p><button id="go">Start</button>`;$('#go').onclick=()=>step(0)};
+  const att=(k)=>{app.innerHTML=`<h3>Quick check</h3>`+mc('att',{q:'Please select "I am paying attention" below.',options:['I am not sure','I am paying attention','Skip','None of these']})+`<button id="n">Continue</button>`;
+    const b=$('#n');gate(['att'],b);b.onclick=()=>{attention=val('att')===1;step(k)}};
+  function step(k){
+    if(k===d.attention_after && attention===null) return att(k);
+    if(k===d.pairs.length) return done();
+    const p=d.pairs[k], r={id:p.id,first:p.first,left:p.left}; let t0=now();
+    app.innerHTML=`<p class="muted">Passage ${k+1} of ${d.pairs.length}: read this version.</p><div class="p">${esc(p.first_text)}</div><button id="n">I have read it</button>`;
+    $('#n').onclick=()=>{r.sec_read=now()-t0;t0=now();window.scrollTo(0,0);
+      app.innerHTML=`<p class="muted">Passage ${k+1}: answer from memory.</p>`+p.questions.map((q,i)=>mc('c'+i,q)).join('')+`<button id="n">Next</button>`;
+      const b=$('#n');gate(p.questions.map((_,i)=>'c'+i),b);
+      b.onclick=()=>{r.sec_comp=now()-t0;r.comp=p.questions.map((q,i)=>({order:q.order,choice:val('c'+i)}));t0=now();window.scrollTo(0,0);
+        app.innerHTML=`<p class="muted">Passage ${k+1}: both versions. One of them is the one you just read.</p><div class="cols"><div><h3>A</h3><div class="p">${esc(p.A)}</div></div><div><h3>B</h3><div class="p">${esc(p.B)}</div></div></div>`+
+          scale('easier','Which version is easier to read?')+scale('learn','Which version would you learn more from?')+scale('precise','Which version states the research more precisely?')+scale('rather','Which version would you rather read in a paper?')+
+          `<div class="q"><b>Optional: anything that made one version better or worse?</b><br><textarea id="cm" rows="3" style="width:100%"></textarea></div><button id="n">Next</button>`;
+        const b2=$('#n');const ks=['easier','learn','precise','rather'];gate(ks,b2);
+        b2.onclick=()=>{r.sec_compare=now()-t0;ks.forEach(x=>r[x]=val(x));r.comment=$('#cm').value;res.push(r);window.scrollTo(0,0);step(k+1)}}}}
+  async function done(){app.innerHTML='Saving…';const r=await post('api/main',{pid:PID,paper:U.get('paper')||'',study:STUDY,session:SESS,attention_ok:attention,pairs:res});finish(r.code)}
+  intro();
+}
+mode==='qual'?qual():main_();
+</script></body></html>

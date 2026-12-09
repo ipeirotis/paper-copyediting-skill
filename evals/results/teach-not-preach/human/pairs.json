@@ -1,0 +1,702 @@
+[
+ {
+  "id": "bn_1",
+  "paper": "bn",
+  "topic": "The problem of internal covariate shift and how stable input distributions aid training",
+  "original_start": "The change in the distributions of layers’ inputs presents a problem because",
+  "original_end": "to get stuck in the saturated regime, and the training would accelerate.",
+  "original_sha256": "2219b21968316b7cf25e49f6563573ad88406371b6b99e06e1432c14889ff6b9",
+  "original_words": 432,
+  "revised_words": 398,
+  "questions": [
+   {
+    "q": "Which set of practical methods does the passage say is usually used to address sigmoid saturation and vanishing gradients?",
+    "options": [
+     "Batch averaging, weight decay, and replacing domain adaptation with end-to-end learning.",
+     "Rectified Linear Units, careful initialization, and small learning rates.",
+     "Sigmoid temperature scaling, larger mini-batches, and layer-wise pretraining.",
+     "Feature whitening, dropout regularization, and increasing network depth."
+    ],
+    "answer": 1,
+    "llm_no_passage_correct": true
+   },
+   {
+    "q": "In the sigmoid-layer example, what causes many dimensions of x = Wu + b to enter the saturated regime during training?",
+    "options": [
+     "The sigmoid function rescales u so that all large gradients become larger after each update.",
+     "The bias term b is fixed, so the weights W alone must absorb distributional changes.",
+     "The loss ℓ directly constrains x to have large positive or negative coordinates.",
+     "Updates to W, b, and earlier-layer parameters change the distribution of x over time."
+    ],
+    "answer": 3,
+    "llm_no_passage_correct": true
+   }
+  ],
+  "used_in_human_study": false
+ },
+ {
+  "id": "bn_2",
+  "paper": "bn",
+  "topic": "Why simply re-centering activations after gradient descent fails and the need for differentiable normalization",
+  "original_start": "We could consider whitening activations at every training step or at some",
+  "original_end": "require the analysis of the entire training set after every parameter update.",
+  "original_sha256": "a6c28ba9701aef13873a268479751a1d5b6248f113296725caf5b712dd5153ff",
+  "original_words": 497,
+  "revised_words": 454,
+  "questions": [
+   {
+    "q": "What kind of alternative to full whitening is the passage motivated to seek?",
+    "options": [
+     "A normalization method applied only at initialization, so later gradient steps see fixed statistics.",
+     "A differentiable normalization method that avoids analyzing the entire training set after every update.",
+     "A whitening procedure that treats the mean as constant but learns the covariance during training.",
+     "A parameter update rule that freezes biases whenever activation statistics are recomputed."
+    ],
+    "answer": 1,
+    "llm_no_passage_correct": true
+   },
+   {
+    "q": "Within the framework described, why is whitening the layer inputs considered expensive?",
+    "options": [
+     "It requires maintaining separate bias parameters for every example and updating them after each step.",
+     "It requires estimating higher-order moments of activations and storing them for all previous minibatches.",
+     "It requires repeatedly solving the full optimization problem after each normalization update.",
+     "It requires computing a covariance matrix, its inverse square root, and derivatives of these transforms."
+    ],
+    "answer": 3,
+    "llm_no_passage_correct": true
+   }
+  ],
+  "used_in_human_study": false
+ },
+ {
+  "id": "dpsgd_1",
+  "paper": "dpsgd",
+  "topic": "Threat Model and Adversary Capabilities",
+  "original_start": "Machine learning systems often comprise elements that contribute to protecting their training",
+  "original_end": "related work, and Section 7 concludes. Deferred proofs appear in the Appendix.",
+  "original_sha256": "c2783f0f55fae80e3d110dee942934c4a0e50328467ea2b2210c8bb01c887985",
+  "original_words": 312,
+  "revised_words": 528,
+  "questions": [
+   {
+    "q": "How does the passage characterize the privacy implications of common machine learning practices and deep neural networks?",
+    "options": [
+     "Regularization is presented as sufficient for privacy, while neural network capacity mainly affects accuracy.",
+     "Regularization may obscure training details, but deep networks may still encode fine details of examples.",
+     "Regularization is described as increasing memorization, while deep representations are easy to audit.",
+     "Regularization protects only labels, while deep networks primarily leak optimizer hyperparameters."
+    ],
+    "answer": 1,
+    "llm_no_passage_correct": true
+   },
+   {
+    "q": "When considering privacy for a single training record, what possibility does the passage explicitly allow?",
+    "options": [
+     "The adversary may know the model architecture but not any other training examples.",
+     "The adversary may observe all test inputs but none of the training procedure.",
+     "The adversary may choose the regularizer but not influence the data distribution.",
+     "The adversary may control some or all of the remaining training records."
+    ],
+    "answer": 3,
+    "llm_no_passage_correct": true
+   }
+  ],
+  "used_in_human_study": false
+ },
+ {
+  "id": "dpsgd_2",
+  "paper": "dpsgd",
+  "topic": "Differentially Private SGD Implementation Details",
+  "original_start": "Norm clipping: Proving the differential privacy guarantee of Algorithm (…) requires bounding",
+  "original_end": "q = L/N, where N is the size of the input dataset.",
+  "original_sha256": "996ae91c11e211f3a13a2e2eed96803537a7bee463aa6a2689f0a58e7b7b4dcb",
+  "original_words": 358,
+  "revised_words": 297,
+  "questions": [
+   {
+    "q": "How does the passage contrast the practical construction of lots with the assumption used for analysis?",
+    "options": [
+     "In practice lots are balanced by class label, while analysis assumes uniform class proportions.",
+     "In practice lots come from random permutation and partitioning, while analysis assumes independent inclusion with probability L/N.",
+     "In practice lots are drawn with replacement, while analysis assumes a fixed permutation reused across epochs.",
+     "In practice lots are formed after clipping, while analysis assumes they are formed before clipping."
+    ],
+    "answer": 1,
+    "llm_no_passage_correct": true
+   },
+   {
+    "q": "What role does the passage assign to a “lot” as opposed to a “batch”?",
+    "options": [
+     "A lot is the set used for validation, while a batch is the set used for training updates.",
+     "A lot is a layer-specific parameter group, while a batch is a group of input examples.",
+     "A lot is the group sampled for privacy accounting, while a batch is sampled without replacement.",
+     "A lot is the group over which gradients are averaged and noised, while batches are computational chunks."
+    ],
+    "answer": 3,
+    "llm_no_passage_correct": true
+   }
+  ],
+  "used_in_human_study": false
+ },
+ {
+  "id": "eqopp_1",
+  "paper": "eqopp",
+  "topic": "Shortcomings of Demographic Parity and Proposed Alternative",
+  "original_start": "Another common conception of non-discrimination is demographic parity. Demographic parity requires that",
+  "original_end": "with the central goal in supervised learning of building more accurate predictors.",
+  "original_sha256": "35653cf6a61f3f0520d5f3d844c44fb3c6c0a48a17f11889c3e3ff7163b5b761",
+  "original_words": 386,
+  "revised_words": 371,
+  "questions": [
+   {
+    "q": "How does the passage contrast the proposed supervised-learning criterion with demographic parity?",
+    "options": [
+     "It requires equal acceptance rates only after conditioning on the features X.",
+     "It always permits Ŷ = Y and becomes easier to satisfy as accuracy improves.",
+     "It forbids using A in prediction but allows A for auditing after deployment.",
+     "It replaces labeled data with unlabeled group membership statistics."
+    ],
+    "answer": 1,
+    "llm_no_passage_correct": true
+   },
+   {
+    "q": "What specific situation does the passage use to explain why demographic parity can substantially reduce utility?",
+    "options": [
+     "The predictor is randomized, so its decisions cannot match deterministic labels.",
+     "The protected attribute is missing, so group-level constraints cannot be checked.",
+     "The true outcome Y is correlated with A, so Ŷ = Y would violate parity.",
+     "The features X are high-dimensional, so empirical risk minimization overfits."
+    ],
+    "answer": 2,
+    "llm_no_passage_correct": true
+   }
+  ],
+  "used_in_human_study": true
+ },
+ {
+  "id": "eqopp_2",
+  "paper": "eqopp",
+  "topic": "Matching ROC Curves vs. Matching Conditional Frequencies",
+  "original_start": "Definition 16 (Matching ROC curves). We say that a score R has",
+  "original_end": "attribute for optimal predictive power, rather then protecting discrimination based on it.",
+  "original_sha256": "0edaf4c657249edb0f868e315769b7fe98319265a81bc1d99f44319201a6bafa",
+  "original_words": 368,
+  "revised_words": 383,
+  "questions": [
+   {
+    "q": "Which conditional distribution does the passage associate with “target population errors”?",
+    "options": [
+     "The conditional distribution A given R and Y.",
+     "The conditional distribution R given Y and A.",
+     "The conditional distribution Y given A alone.",
+     "The conditional distribution Y given R and A."
+    ],
+    "answer": 3,
+    "llm_no_passage_correct": false
+   },
+   {
+    "q": "How does the passage interpret matching conditional frequencies?",
+    "options": [
+     "It means the score avoids using group information beyond what Y explains.",
+     "It means the score has absorbed all predictive information A provides about Y.",
+     "It means group-specific thresholds are unnecessary for equalized odds.",
+     "It means the score distributions are matched within each outcome class."
+    ],
+    "answer": 1,
+    "llm_no_passage_correct": true
+   }
+  ],
+  "used_in_human_study": true
+ },
+ {
+  "id": "gcn_1",
+  "paper": "gcn",
+  "topic": "Introduction and Motivation",
+  "original_start": "We consider the problem of classifying nodes (such as documents) in a",
+  "original_end": "and efficiency (measured in wall-clock time) against state-of-the-art methods for semi-supervised learning.",
+  "original_sha256": "0dd5b1b63cdc5024ac1034c8efae9879b9992589926df737f47556cdfaa68176",
+  "original_words": 370,
+  "revised_words": 375,
+  "questions": [
+   {
+    "q": "In the reported experiments, along which two dimensions does the model compare favorably to state-of-the-art semi-supervised methods?",
+    "options": [
+     "Memory consumption and robustness to missing features.",
+     "Classification accuracy and wall-clock-time efficiency.",
+     "Calibration quality and performance under distribution shift.",
+     "Inductive transfer accuracy and hyperparameter stability."
+    ],
+    "answer": 1,
+    "llm_no_passage_correct": true
+   },
+   {
+    "q": "What is the layer-wise propagation rule in the proposed model said to be motivated by?",
+    "options": [
+     "A variational bound for probabilistic graphical models.",
+     "A random-walk approximation to label propagation.",
+     "A low-rank factorization of the adjacency matrix.",
+     "A first-order approximation of spectral graph convolutions."
+    ],
+    "answer": 3,
+    "llm_no_passage_correct": true
+   }
+  ],
+  "used_in_human_study": true
+ },
+ {
+  "id": "gcn_2",
+  "paper": "gcn",
+  "topic": "Model Discussion and Limitations",
+  "original_start": "In the experiments demonstrated here, our method for semi-supervised node classification outperforms",
+  "original_end": "setting (see Eq.(…)). Here, however, it can be learned via gradient descent.",
+  "original_sha256": "a6c1b2c0f5370152a27f7db30c4633794d62c3e9e8a2b7fcf762f228050186fd",
+  "original_words": 443,
+  "revised_words": 427,
+  "questions": [
+   {
+    "q": "In the passage’s discussion of limiting assumptions, what role is assigned to the parameter λ in Ã = A + λI_N?",
+    "options": [
+     "It controls the Chebyshev polynomial order while preserving locality.",
+     "It weights self-connections versus neighbors and is learnable by gradient descent.",
+     "It weights edge features in the NELL bipartite transform and is tuned on validation data.",
+     "It sets the supervised-unsupervised loss weight during skip-gram training."
+    ],
+    "answer": 1,
+    "llm_no_passage_correct": true
+   },
+   {
+    "q": "For exact mini-batch stochastic gradient descent in a K-layer GCN, what must the mini-batch construction account for?",
+    "options": [
+     "All labeled nodes must be included in each batch to preserve the supervised loss.",
+     "Chebyshev polynomial bases must be cached up to order K before sampling.",
+     "Self-loops and neighbor edges must be balanced using the learned λ parameter.",
+     "The Kth-order neighborhood must be stored in memory for the batch."
+    ],
+    "answer": 3,
+    "llm_no_passage_correct": true
+   }
+  ],
+  "used_in_human_study": true
+ },
+ {
+  "id": "ig_1",
+  "paper": "ig",
+  "topic": "The Sensitivity axiom and why plain gradients and modified back-propagation methods fail it.",
+  "original_start": "Gradients. For linear models, ML practitioners regularly inspect the products of the",
+  "original_end": "of sensitivity. Unfortunately, these methods violate a different requirement on attribution methods.",
+  "original_sha256": "1979a6540329d4d23525b9152e2e13b24d9659490cadae00277791fcfc43b38e",
+  "original_words": 444,
+  "revised_words": 459,
+  "questions": [
+   {
+    "q": "Why do DeConvNets and Guided back-propagation still violate Sensitivity(a), according to the passage?",
+    "options": [
+     "They compute discrete gradients only over small perturbations around the baseline",
+     "They back-propagate through a ReLU only when it is active at the input",
+     "They require the baseline and input to differ in more than one feature",
+     "They replace MaxPool operations with linearized relevance propagation rules"
+    ],
+    "answer": 1,
+    "llm_no_passage_correct": true
+   },
+   {
+    "q": "What condition does Sensitivity(a) impose on an attribution method?",
+    "options": [
+     "If two inputs yield the same prediction, all differing features must receive zero attribution",
+     "If an input and baseline differ in many features, attributions must sum to the output difference",
+     "If a feature has zero gradient at the input, it must receive non-zero attribution when active",
+     "If an input and baseline differ in one feature and predictions differ, that feature gets non-zero attribution"
+    ],
+    "answer": 3,
+    "llm_no_passage_correct": true
+   }
+  ],
+  "used_in_human_study": false
+ },
+ {
+  "id": "ig_2",
+  "paper": "ig",
+  "topic": "Selecting an appropriate baseline (benchmark) for computing integrated gradients.",
+  "original_start": "Selecting a Benchmark. A key step in applying integrated gradients is to",
+  "original_end": "a valid input; it nevertheless works for the mathematical reason described above.",
+  "original_sha256": "cf39e4a4cdb9dfd9d1afaa366336cd1ad2380985103e710b2eeba9430fd5d9f9",
+  "original_words": 283,
+  "revised_words": 287,
+  "questions": [
+   {
+    "q": "What reason is given for using the all-zero input embedding vector as a text baseline?",
+    "options": [
+     "It corresponds to a special token reserved for missing words.",
+     "Unimportant words tend to have small embedding norms after training.",
+     "It is the closest valid text input under the embedding distance.",
+     "Attention mechanisms assign it zero weight by construction."
+    ],
+    "answer": 1,
+    "llm_no_passage_correct": true
+   },
+   {
+    "q": "According to the passage, why might a black image be preferred over random noise as an image baseline?",
+    "options": [
+     "It guarantees exact zero score for all object labels.",
+     "It avoids requiring any interpolation path in pixel space.",
+     "It is the only valid image with no visible objects.",
+     "It may produce cleaner visualizations of edge features."
+    ],
+    "answer": 3,
+    "llm_no_passage_correct": true
+   }
+  ],
+  "used_in_human_study": false
+ },
+ {
+  "id": "influence_1",
+  "paper": "influence",
+  "topic": "Introduction to Influence Functions",
+  "original_start": "However, the best-performing models in many domains — e.g., deep neural networks",
+  "original_end": "remain accurate even as the underlying assumptions of differentiability and convexity degrade.",
+  "original_sha256": "1c44d9a148a50cebcc608fdc4ce4bade92fc8fd1711f8faedb932b21e043bb45",
+  "original_words": 334,
+  "revised_words": 341,
+  "questions": [
+   {
+    "q": "What is described as the closest prior work to the paper’s approach?",
+    "options": [
+     "A method for perturbing test examples to explain neural predictions.",
+     "A method approximating an influence-related quantity for generalized linear models.",
+     "A technique for fitting local surrogate models around individual test points.",
+     "A procedure for retraining models after removing each training example."
+    ],
+    "answer": 1,
+    "llm_no_passage_correct": true
+   },
+   {
+    "q": "In the passage, what role do influence functions play?",
+    "options": [
+     "They replace non-convex training objectives with convex approximations.",
+     "They identify which test inputs are closest to each training point.",
+     "They simplify the model locally around a selected prediction.",
+     "They estimate parameter shifts from infinitesimal upweighting of a training point."
+    ],
+    "answer": 3,
+    "llm_no_passage_correct": true
+   }
+  ],
+  "used_in_human_study": false
+ },
+ {
+  "id": "influence_2",
+  "paper": "influence",
+  "topic": "Debugging Domain Mismatch",
+  "original_start": "Domain mismatch — where the training distribution does not match the test",
+  "original_end": "the ‘child’ indicator variable had by far the largest effect on $\\inflloss$.",
+  "original_sha256": "0e57f35c088277f99df0a1d5bc1821dec96680ab8694fba9d6ed1f3b09f08edd",
+  "original_words": 310,
+  "revised_words": 279,
+  "questions": [
+   {
+    "q": "How did the influence signs differ among the four children remaining in the training set?",
+    "options": [
+     "All four children had negative influence because they increased the test child’s loss.",
+     "The one non-readmitted child had positive influence, while the three others had negative influence.",
+     "The three readmitted children had positive influence, while the non-readmitted child was neutral.",
+     "The signs were mixed across all four children with no pattern tied to readmission status."
+    ],
+    "answer": 1,
+    "llm_no_passage_correct": true
+   },
+   {
+    "q": "When the authors computed the influence score for a misclassified test child, what was the main result?",
+    "options": [
+     "The highest scores were spread across hospitals with the largest pediatric populations.",
+     "The most influential examples were adults whose medical codes resembled children’s codes.",
+     "The score ranked readmitted children highly but missed the non-readmitted child.",
+     "The four training children were 30–40 times more influential than the next examples."
+    ],
+    "answer": 3,
+    "llm_no_passage_correct": true
+   }
+  ],
+  "used_in_human_study": false
+ },
+ {
+  "id": "mc_1",
+  "paper": "mc",
+  "topic": "The Need for and Purpose of Model Cards",
+  "original_start": "Researchers have discovered systematic biases in commercial machine learning models used for",
+  "original_end": "steps that could create more fair and inclusive outcomes with the technology.",
+  "original_sha256": "d36cc71981d57164b741083e7b43882347b1ab7386ed2326ef43e106c090c85d",
+  "original_words": 428,
+  "revised_words": 407,
+  "questions": [
+   {
+    "q": "What kind of quantitative evaluation breakdown does the passage advocate for model cards?",
+    "options": [
+     "Breakdowns by optimizer, architecture family, dataset size, and hardware platform.",
+     "Breakdowns by demographic or phenotypic groups, domain conditions, and their intersections.",
+     "Breakdowns by training split, validation split, test split, and cross-validation fold.",
+     "Breakdowns by loss function, calibration method, annotation source, and sampling strategy."
+    ],
+    "answer": 1,
+    "llm_no_passage_correct": true
+   },
+   {
+    "q": "Which two examples of model cards does the passage say are provided in Section 5?",
+    "options": [
+     "A face recognition model for identity verification and a criminal risk assessment model.",
+     "A skin-tone classifier trained on face images and a hate-speech ranking model.",
+     "A face detection model for cameras and an attribute detection model for gender labels.",
+     "A smiling detection model trained on CelebA and a public toxicity detection model."
+    ],
+    "answer": 3,
+    "llm_no_passage_correct": true
+   }
+  ],
+  "used_in_human_study": false
+ },
+ {
+  "id": "mc_2",
+  "paper": "mc",
+  "topic": "Factors Influencing Model Performance",
+  "original_start": "“Groups” refers to distinct categories with similar characteristics that are present in",
+  "original_end": "help users understand the impacts of these environmental factors on model performance.",
+  "original_sha256": "f3bd7ce40d53bd9a654d5e53c5b709fa071d35adbd5b7e0adf2653d2647e7073",
+  "original_words": 397,
+  "revised_words": 316,
+  "questions": [
+   {
+    "q": "Which example does the passage give of instrumentation affecting a face detection model?",
+    "options": [
+     "The model may change behavior across lighting direction, room temperature, and air quality.",
+     "The model may behave differently across lens type, image stabilization, HDR, and portrait blurring.",
+     "The model may fail when labels are generated by annotators with inconsistent instructions.",
+     "The model may require separate thresholds for age, gender, and skin-type intersections."
+    ],
+    "answer": 1,
+    "llm_no_passage_correct": true
+   },
+   {
+    "q": "What group-related information does the passage say should be included in dataset documentation?",
+    "options": [
+     "The subgroup-specific loss functions, reweighting scheme, and model calibration results.",
+     "The inferred sensitive attributes, confidence thresholds, and downstream access logs.",
+     "The demographic distribution of annotators and the fairness constraints used in training.",
+     "Who annotated the datasets, their instructions and compensation, and inter-annotator agreement."
+    ],
+    "answer": 3,
+    "llm_no_passage_correct": true
+   }
+  ],
+  "used_in_human_study": false
+ },
+ {
+  "id": "snorkel_1",
+  "paper": "snorkel",
+  "topic": "Combining Weak Supervision Sources and Data Programming",
+  "original_start": "Ideally, we would combine the labels from many weak supervision sources to",
+  "original_end": "can recover source accuracy and correlation structure without hand-labeled training data .",
+  "original_sha256": "f20ae7b25b8b78ae244629bf1ea9d6d0ddc13cdd2b0a8d18fa62878034d28370",
+  "original_words": 258,
+  "revised_words": 264,
+  "questions": [
+   {
+    "q": "What does the passage say data programming produces for training the end model?",
+    "options": [
+     "A filtered set of deterministic labels after discarding sources with low empirical agreement.",
+     "Probabilistic training labels that encode the lineage and quality of individual labels.",
+     "A small hand-labeled development set used to estimate each source’s reliability.",
+     "A majority-vote label matrix with conflicts removed before classifier training."
+    ],
+    "answer": 1,
+    "llm_no_passage_correct": true
+   },
+   {
+    "q": "What expected training-set accuracy does the passage give for the strategy of using Source 1 where available and otherwise using Source 2?",
+    "options": [
+     "60.3%, only marginally better than the weaker source.",
+     "Roughly equal to Source 1, because its labels are used whenever possible.",
+     "Lower than either source, because the fallback rule amplifies conflicts.",
+     "Substantially higher than both sources, because coverage and accuracy are combined."
+    ],
+    "answer": 0,
+    "llm_no_passage_correct": true
+   }
+  ],
+  "used_in_human_study": false
+ },
+ {
+  "id": "snorkel_2",
+  "paper": "snorkel",
+  "topic": "Learning Correlation Structure Among Labeling Functions",
+  "original_start": "Modeling such dependencies is important because they affect our estimates of the",
+  "original_end": "ϵ which induces a tradeoff space between predictive performance and computational cost.",
+  "original_sha256": "8b8d642623e1d5d5108f44c7d88d997b694f0bba414f36c7bffc2b0e50d45aa7",
+  "original_words": 373,
+  "revised_words": 267,
+  "questions": [
+   {
+    "q": "According to the passage, what is a key computational feature of the pseudolikelihood-based approach?",
+    "options": [
+     "It avoids learning accuracies by assuming all labeling functions are conditionally independent.",
+     "It computes objective gradients exactly without sampling or other approximations.",
+     "It requires ground-truth labels only for estimating the dependency threshold.",
+     "It replaces pairwise correlations with higher-order factors over all labeling functions."
+    ],
+    "answer": 1,
+    "llm_no_passage_correct": true
+   },
+   {
+    "q": "What computational cost is cited for naively modeling all pairwise correlations with 100 labeling functions and 10,000 data points?",
+    "options": [
+     "About 15 seconds to estimate all accuracies and correlations.",
+     "About 10 minutes to enumerate all labeling function outputs.",
+     "About 100 minutes to tune the dependency threshold.",
+     "About 45 minutes to estimate parameters over all pairs."
+    ],
+    "answer": 3,
+    "llm_no_passage_correct": true
+   }
+  ],
+  "used_in_human_study": false
+ },
+ {
+  "id": "tradeoffs_1",
+  "paper": "tradeoffs",
+  "topic": "Defining the Three Fairness Conditions",
+  "original_start": "A first basic goal in this literature is that the probability estimates",
+  "original_end": "mistake on them should not depend on which group they belong to.",
+  "original_sha256": "8282d89b77489d77957fca4a76d1ec57154275a50b1f4472881ef6fcae38c354",
+  "original_words": 412,
+  "revised_words": 335,
+  "questions": [
+   {
+    "q": "According to the passages, the balance conditions can be viewed as generalizations of which familiar error-rate requirements?",
+    "options": [
+     "Equal precision and equal negative predictive value across the two groups.",
+     "Equal false negative and false positive rates across the two groups.",
+     "Equal calibration error and equal ranking loss across the two groups.",
+     "Equal base rates and equal selection rates across the two groups."
+    ],
+    "answer": 1,
+    "llm_no_passage_correct": true
+   },
+   {
+    "q": "How do the passages distinguish the two balance conditions from statistical parity?",
+    "options": [
+     "Balance concerns matching score distributions, while statistical parity concerns only thresholded decisions.",
+     "Balance is imposed before calibration, while statistical parity is imposed only after calibration fails.",
+     "Balance requires identical base rates, while statistical parity allows base rates to differ by group.",
+     "Balance conditions on true outcome, while statistical parity compares overall average estimates."
+    ],
+    "answer": 3,
+    "llm_no_passage_correct": true
+   }
+  ],
+  "used_in_human_study": false
+ },
+ {
+  "id": "tradeoffs_2",
+  "paper": "tradeoffs",
+  "topic": "Justifications for the Fairness Conditions",
+  "original_start": "All of these are natural conditions to impose on a risk assignment;",
+  "original_end": "same probability as a male user who wants to see the ad.",
+  "original_sha256": "1eb1295a7c3ae91dde117965b855b1670fc6b3e6b19c8a1f28bc141985032fff",
+  "original_words": 447,
+  "revised_words": 317,
+  "questions": [
+   {
+    "q": "How does the passage characterize the COMPAS debate involving Angwin et al. and the counter-arguments?",
+    "options": [
+     "Angwin et al. defended condition (A), while critics emphasized condition (C).",
+     "Angwin et al. disputed all three conditions, while rebuttals rejected them.",
+     "Angwin et al. highlighted violations of (B) and (C), while rebuttals showed (A).",
+     "Angwin et al. focused on base rates, while rebuttals focused on feature selection."
+    ],
+    "answer": 2,
+    "llm_no_passage_correct": true
+   },
+   {
+    "q": "What does the passage say a violation of condition (B) would amount to?",
+    "options": [
+     "Negative-class members of one group get systematically higher scores.",
+     "Positive-class members of one group get systematically lower scores.",
+     "People in the same score bin have different feature distributions.",
+     "The classifier uses group membership when assigning risk bins."
+    ],
+    "answer": 0,
+    "llm_no_passage_correct": true
+   }
+  ],
+  "used_in_human_study": false
+ },
+ {
+  "id": "wsw_1",
+  "paper": "wsw",
+  "topic": "Beating a noisy teacher in the MNIST dataset",
+  "original_start": "To demonstrate that a trained neural net can perform far better than",
+  "original_end": "at least approximately, by computing the mutual information between label and truth.",
+  "original_sha256": "5eb9bebb115d41db17bf32e5f6507b8a51a334aaf1216f2a6800cddfc8a17606",
+  "original_words": 379,
+  "revised_words": 352,
+  "questions": [
+   {
+    "q": "What quantitative question does the passage say can be approximated using mutual information?",
+    "options": [
+     "How many convolutional channels are needed to recover from random label corruption.",
+     "How many noisily labeled examples are worth one correctly labeled example.",
+     "How large the validation set must be to tune the initial random weight scale.",
+     "How much the learning rate should decrease as the teacher becomes less reliable."
+    ],
+    "answer": 1,
+    "llm_no_passage_correct": true
+   },
+   {
+    "q": "According to the passage, what happened when 80% of the training labels were corrupted?",
+    "options": [
+     "The network’s error rose catastrophically, showing it could not extract the target concept.",
+     "The network matched the teacher’s error rate, confirming that teacher accuracy was an upper bound.",
+     "The network required changing the architecture before it could learn from the corrupted labels.",
+     "The network still achieved 8.23% test error, despite the teacher being wrong most of the time."
+    ],
+    "answer": 3,
+    "llm_no_passage_correct": true
+   }
+  ],
+  "used_in_human_study": true
+ },
+ {
+  "id": "wsw_2",
+  "paper": "wsw",
+  "topic": "Motivation for modeling individual doctors instead of their average",
+  "original_start": "First we describe the rationale behind our proposed models. There is more",
+  "original_end": "used. Our weights for averaging doctor models should therefore possibly be image-dependent.",
+  "original_sha256": "64a8d00f34e17fd3b618545a5a2a85f9b88dded962d6ce023b82874e49a263b3",
+  "original_words": 362,
+  "revised_words": 342,
+  "questions": [
+   {
+    "q": "Why do the passages suggest that averaging weights over doctor models might need to be image-dependent?",
+    "options": [
+     "Because some images have labels from many doctors while others have only one label.",
+     "Because doctors' relative reliability may vary with image class and properties such as camera type.",
+     "Because the K-way softmax outputs may have different dimensions for different doctors.",
+     "Because the network's shared representation may overfit when test images are averaged uniformly."
+    ],
+    "answer": 1,
+    "llm_no_passage_correct": true
+   },
+   {
+    "q": "In the basic individual-doctor model, what is done at test time to produce a prediction?",
+    "options": [
+     "The single doctor head with the lowest training loss is selected.",
+     "The doctor heads are sampled in proportion to their training frequency.",
+     "The averaged training label distribution is reconstructed from stored annotations.",
+     "All modeled doctor heads are evaluated and their predictions are averaged."
+    ],
+    "answer": 3,
+    "llm_no_passage_correct": true
+   }
+  ],
+  "used_in_human_study": true
+ }
+]

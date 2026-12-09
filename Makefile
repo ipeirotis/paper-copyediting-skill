@@ -27,7 +27,7 @@ help:
 	@echo "  make test-install   Hermetic tests for install.sh (init, commands, refresh, update)"
 	@echo "  make bump VERSION=x.y.z   Bump the version in all three sites"
 	@echo "  make test           Run check-version, lint, check-examples, check-protected, test-install, eval-selftest, council-selftest"
-	@echo "  make eval-selftest  Offline self-test of the evaluation pilot code grader (evals/)"
+	@echo "  make eval-selftest  Offline self-tests: the pilot code grader and the teach-not-preach data release (evals/)"
 	@echo "  make council-selftest Offline self-test of scripts/council.py (no network, no SDKs)"
 
 install:
@@ -68,7 +68,7 @@ bump:
 	@./scripts/bump-version.sh $(VERSION)
 
 eval-selftest:
-	@python3 -m unittest evals/grader_tests/test_protected.py
+	@python3 -m unittest evals/grader_tests/test_protected.py evals/teach-not-preach/test_release.py
 
 council-selftest:
 	@python3 -m unittest scripts/test_council.py
