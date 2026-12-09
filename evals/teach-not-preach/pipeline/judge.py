@@ -37,6 +37,9 @@ def job(paper, variant, judge, order):
     m = {"A": "original", "B": variant} if order == "OA" else {"A": variant, "B": "original"}
     for k in ["easier_to_read", "better_for_learning", "more_precise_and_trustworthy", "would_rather_read"]:
         j[k + "_mapped"] = m.get(str(j.get(k)).strip(), "?")
+        if j[k + "_mapped"] == "?":
+            # Never cache a verdict that is not A or B; a rerun asks again.
+            raise RuntimeError(f"{judge} {paper} {order}: '{k}' is {j.get(k)!r}, not A or B")
     j.update(paper=paper, variant=variant, judge=judge, order=order)
     f.write_text(json.dumps(j, indent=1))
     return j

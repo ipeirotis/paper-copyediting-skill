@@ -68,6 +68,10 @@ def main():
             pr["rev"] = extract(r, pr["rev_start"], pr["rev_end"])
             pr["orig_words"] = len(pr["orig"].split()) if pr["orig"] else 0
             pr["rev_words"] = len(pr["rev"].split()) if pr["rev"] else 0
+        missing = [i for i, x in enumerate(j["pairs"]) if not (x["orig"] and x["rev"])]
+        if missing:
+            # Anchors not found verbatim: do not cache, so a rerun asks again.
+            print(p, "passage anchors not found for pair(s)", missing, "; not saved"); continue
         f.write_text(json.dumps(j, indent=1, ensure_ascii=False))
         print(p, [(x["orig_words"], x["rev_words"]) for x in j["pairs"]], f"~${spent():.2f}")
 
