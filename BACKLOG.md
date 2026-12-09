@@ -16,7 +16,7 @@ Ground rules for the whole effort:
 - The corpus never contains text we lack the right to redistribute (see B1).
 - Every recurring failure becomes a regression case, not just a fix.
 
-Labels: `[harness]` `[corpus]` `[grader]` `[judge]` `[analysis]` `[skill]` `[ci]`
+Labels: `[harness]` `[corpus]` `[grader]` `[judge]` `[analysis]` `[skill]` `[ci]` `[research]`
 
 ---
 
@@ -1931,6 +1931,92 @@ tier from the README alone.
 
 ---
 
+## H. Lessons from writing-quality measurement `[research]`
+
+Pointers collected from a December 2026 write-up on why AI detectors and
+writing leaderboards fail as measures of good writing
+([x.com/saketh](https://x.com/saketh/article/2130444222490644956)). Each task
+turns one finding into a check on our own graders, so Blue Pencil's evals do
+not repeat the same mistakes. The common thread: score fact preservation,
+human-or-AI detection, and reader preference as three separate outcomes, and
+never let one stand in for another.
+
+### H1. Detectors are not quality judges (S)
+The Writing Quality Benchmark
+([arXiv 2504.07532](https://arxiv.org/abs/2504.07532), about 4,700 human
+A/B preferences) found that a detector picks the preferred draft only when
+one draft is human and the other AI; on AI-vs-AI or human-vs-human pairs it is
+at chance. Blue Pencil compares two machine revisions, so a detector score
+(Pangram or any other) says nothing about which one is better. Deliverable: a
+sentence in `evals/README.md` and `evals/rubric.md` that no detector score is
+used as a quality signal, and, if a detector is reported at all, it is
+reported as its own outcome. The teach-not-preach eval (PR #62) already reports
+Pangram separately. Done when: no grader or report combines a detector score
+with a quality verdict.
+
+### H2. Fact preservation under "humanizing" (M)
+An audit of 11 commercial humanizers
+([arXiv 2611.00359](https://arxiv.org/abs/2611.00359)) found that every one
+changed or removed a number, date, name, or quote in 35 to 65% of documents.
+`/paper:human` and the AI-tell passes are exposed to the same failure.
+Deliverable: run C1 (protected content) and D4 (meaning preservation) on
+`/paper:human` outputs specifically, with a few cases dense in numbers, names,
+dates, and quotes added to B4. Done when: the E1 report gives a
+fact-change rate for `/paper:human` next to the other commands.
+
+### H3. Pattern counters as a floor, not a score (S)
+SlopBench ([arXiv 2609.33905](https://arxiv.org/abs/2609.33905)) and
+EQ-Bench's [Slop Score](https://eqbench.com/slop-score.html) count surface
+habits (openers, overused phrases, length). The write-up shows 72 words of
+profanity getting perfect scores on both and 100% human on Pangram.
+Deliverable: run one of them as a cheap baseline on before/after outputs and
+report it only as an AI-tell residue indicator alongside D1, with a note on
+how easily it is gamed. Done when: the score appears in one report with that
+caveat, or the task is closed with a written reason not to use it.
+
+### H4. Judge exploits and shared judge taste (M)
+Two findings for D1 to D3. First, judges reward "vocab maxxing": ornate word
+choice that impresses the judge while the writing gets worse (EQ-Bench's
+founder, [eqbench.com/about](https://eqbench.com/about.html)); the same
+benchmark's judge preferred an over-the-top rewrite of Annie Ernaux to the
+original. Second, a Kyoto University study
+([AACL 2026](https://aclanthology.org/2026.aacl-long.203.pdf)) found 25 AI
+judges agreed with each other about 8 times more than 115 human readers did,
+so a panel of judges from different families does not cancel the bias.
+Deliverable: add seeded "inflated vocabulary" rewrites to the D3 calibration
+set (a judge that prefers them fails), and report judge-judge agreement next
+to judge-human agreement in `evals/judges/CALIBRATION.md`. Done when: both
+numbers are in the calibration table.
+
+### H5. Formatting and length bias; one average voter (S)
+Arena votes reward length, bold headers, and lists: LMArena's
+[style control](https://arena.ai/blog/style-control) and the Compar:IA study
+([arXiv 2610.01316](https://arxiv.org/abs/2610.01316), 137,000+ votes) both
+show rankings shift once formatting is controlled for. And an arena average
+hides individual taste: in LMArena, 57% of voters had little or no
+correlation with the ranking their votes produced
+([arXiv 2604.18943](https://arxiv.org/abs/2604.18943)). Deliverable: record
+length and formatting deltas for every pairwise comparison (D2) and report win
+rates with and without a length-matched subset; in any human study, report
+per-rater results, not only the pooled vote. Done when: D2 output carries the
+length delta and the E1 report shows the length-controlled win rate.
+
+### H6. Who should judge, and how to keep the test clean (M)
+University of Maryland researchers
+([arXiv 2501.15654](https://arxiv.org/abs/2501.15654)) found that casual
+readers cannot tell human from AI articles, while a panel of five people who
+use LLMs daily classified them correctly, including humanized ones. The
+write-up's proposed protocol: blind reading, with facts, human/AI detection,
+and personal preference scored separately; public guidelines and scoring
+rules; private test prompts rotated so no one trains on the test.
+Deliverable: for D3 and any human study, screen raters for daily LLM use, ask
+the three questions separately, and keep a private held-out slice of the
+corpus (B2) that is never committed and is refreshed each term. Done when:
+the human-labeling guide in `evals/judges/` asks the three questions
+separately and the held-out slice exists.
+
+---
+
 ## Dependencies and suggested order
 
 ```
@@ -1952,6 +2038,8 @@ D1 (needs A3 for the aligned-pair rubric) -> D2 -> D3 ; D4 (needs A3, and D3 for
 E1 (needs A4, B2 through B6, C1 through C6, D1 through D4) -> E2, E3 -> F1, F6
 E4, E5 (need E1) -> F4
 B7 -> F5
+H1 through H6 fold into the tasks they name (H2 into C1 and D4, H4 into D3, H5 into D2,
+H6 into D3 and B2) and can start whenever those do
 G2, G4 anytime after A4 ; G3 (needs E1 for the first results directory and
 the next release's benchmark for the second)
 ```
@@ -1978,3 +2066,4 @@ brackets. Mark a task done only when its "done when" line is true.
 - [ ] E1 - [ ] E2 - [ ] E3 - [ ] E4 - [ ] E5
 - [ ] F1 - [ ] F2 - [ ] F3 - [ ] F4 - [ ] F5 - [ ] F6 - [ ] F7
 - [ ] G1 - [ ] G2 - [ ] G3 - [ ] G4
+- [ ] H1 - [ ] H2 - [ ] H3 - [ ] H4 - [ ] H5 - [ ] H6
